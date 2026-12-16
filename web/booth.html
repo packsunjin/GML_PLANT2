@@ -1891,6 +1891,26 @@ all("#virtualKbd .kbd-row", row => row.dataset.keys.split(" ").forEach(k => {
   };
   row.append(b);
 }));
+/* 실물 키보드도 받는다(사용자 12-16). 한/영 전환과 상관없이 키 자리(e.code)로 두벌식 자모를 고른다.
+   Shift = 쌍자음·ㅒ·ㅖ, 숫자·띄어쓰기·지우기, Enter = 다음, Esc = 취소. 학교 이름 화면에서만 동작. */
+const KEYMAP = {KeyQ: "ㅂ", KeyW: "ㅈ", KeyE: "ㄷ", KeyR: "ㄱ", KeyT: "ㅅ", KeyY: "ㅛ", KeyU: "ㅕ", KeyI: "ㅑ", KeyO: "ㅐ", KeyP: "ㅔ",
+  KeyA: "ㅁ", KeyS: "ㄴ", KeyD: "ㅇ", KeyF: "ㄹ", KeyG: "ㅎ", KeyH: "ㅗ", KeyJ: "ㅓ", KeyK: "ㅏ", KeyL: "ㅣ",
+  KeyZ: "ㅋ", KeyX: "ㅌ", KeyC: "ㅊ", KeyV: "ㅍ", KeyB: "ㅠ", KeyN: "ㅜ", KeyM: "ㅡ"};
+addEventListener("keydown", e => {
+  if (!entering || e.ctrlKey || e.altKey || e.metaKey) return;
+  lastTouch = Date.now();
+  let c = null;
+  if (KEYMAP[e.code]) c = (e.shiftKey && SHIFT[KEYMAP[e.code]]) || KEYMAP[e.code];
+  else if (/^(Digit|Numpad)[0-9]$/.test(e.code)) c = e.code.slice(-1);
+  else if (e.code === "Space") c = " ";
+  else if (e.code === "Backspace") { jamo.pop(); typed(); e.preventDefault(); return; }
+  else if (e.code === "Enter" || e.code === "NumpadEnter") { e.preventDefault(); $("btnSchoolNext").click(); return; }
+  else if (e.code === "Escape") { e.preventDefault(); $("btnSchoolCancel").click(); return; }
+  if (c === null) return;
+  e.preventDefault();
+  if (compose([...jamo, c]).length <= 30) jamo.push(c);
+  typed();
+});
 
 /* ── 그래프: 논문 그림처럼(matplotlib 기본 모양) — 네모 테두리, 바깥쪽 눈금, 축 이름.
    스펙트로그램 색 범위는 /live 와 같게: 색 범위는 0 Hz 줄을 뺀 값의 5–99.5 백분위, 칸은 보간 없이. ── */
