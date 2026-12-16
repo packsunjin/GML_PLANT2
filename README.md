@@ -98,10 +98,9 @@
   모델마다 만든 순간부터 1초에 일정한 돈이 쌓이고(먼저 만들면 먼저 법니다), 1초에 버는 돈은 모델이 정상·자극을 얼마나 잘 가르는지(교차검증)로 정해집니다. 모델 표는 번 돈 순입니다.
   분류는 최근 2초의 스펙트로그램(0–62.5 Hz)으로 합니다. 모델은 `data/booth/` 에 저장됩니다(서버를 다시 켜도 남음, git 에는 안 넣음).
 - **`/farm` 스마트팜 전시** — 대시보드에서 쓰고 있는 모델의 판정이 '수분부족'으로 10초 이어지면 펌프를 5초 켜고 60초 쉽니다.
-  펌프를 켤 때 파이 UART(8번 핀)로 `P` 한 줄을 보내고, 마이크로비트(IoT:bit)가 받아 릴레이를 5초 켭니다. '시험' 버튼은 15초 동안 '수분부족'으로 가정합니다.
-  배선: 파이 8번 → IoT:bit P9 S, 파이 20번(GND) → P9 G, 릴레이(P16) 가운데 → P7 V, 릴레이 오른쪽 → 펌프 빨강, 펌프 검정 → P7 G.
-  파이 설정: `/boot/firmware/config.txt` 에 `enable_uart=1`, 직렬 콘솔 끄기(`sudo raspi-config nonint do_serial_cons 1`). 포트는 `GML_PUMP_PORT`(기본 `/dev/serial0`).
-  마이크로비트 코드(MakeCode JavaScript): `led.enable(false)` · `serial.redirect(SerialPin.P12, SerialPin.P9, BaudRate.BaudRate115200)` · 한 줄이 `P` 면 `pins.digitalWritePin(DigitalPin.P16, 1)` 5초 뒤 0.
+  펌프를 켤 때 USB 선으로 꽂은 마이크로비트(`/dev/ttyACM*`, `GML_PUMP_PORT` 로 바꿀 수 있음)에 `P` 한 줄을 보내고, 마이크로비트(IoT:bit)가 릴레이를 5초 켭니다. '시험' 버튼은 15초 동안 '수분부족'으로 가정합니다.
+  배선: 마이크로비트 USB → 파이 USB, 릴레이(P16) 가운데 → P7 V, 릴레이 오른쪽 → 펌프 빨강, 펌프 검정 → P7 G.
+  마이크로비트 코드(MakeCode JavaScript): `serial.redirectToUSB()` · 한 줄이 `P` 면 `pins.digitalWritePin(DigitalPin.P16, 1)` 5초 뒤 0.
 
 코드는 `src/booth.py`(진행 단계·학습·판정·펌프 판단), `web/booth.html`(부스 체험 화면, 1920×1080), `web/farm.html`(디자인 없는 뼈대 화면)입니다.
 `/booth` 는 처음에 대기 화면이 뜨고, 눌러야 메인으로 갑니다(메인에서 90초 동안 아무도 안 만지면 다시 대기 화면). 학교 이름은 화면 한글 키보드로 넣습니다. 중간에 자리를 뜨면 준비 화면은 90초, "모델이 생성되었습니다" 화면은 60초(그 모델을 고른 채) 뒤 메인으로 돌아갑니다. 관리자 탭에서 수집 작업이 도는 동안에는 부스 기록을 시작할 수 없습니다. 오른쪽 위 톱니를 3초 누르면 운영자 메뉴(관리자 비밀번호 필요)가 열립니다 — 발표 중 가림막, 체험 취소, 대기 화면, 선택한 모델 삭제.
