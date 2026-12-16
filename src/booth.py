@@ -370,20 +370,51 @@ class Booth:
 
 class FarmPump:
     """본 판정이 '수분부족'으로 HOLD_SEC 이상 이어지면 펌프를 RUN_SEC 동안 켜고, REST_SEC 동안 쉰다.
-    펌프로 보내는 부분(send)은 아직 없다 — 마이크로비트 연결이 정해지면 여기에 넣는다."""
+    펌프를 켤 때 파이 UART(8번 핀 TX, 115200)로 "P\n" 한 줄을 보낸다. 마이크로비트(IoT:bit P9 = RX)가
+    받으면 릴레이(P16)를 5초 켠다. 포트는 GML_PUMP_PORT(기본 /dev/serial0). 열리지 않으면 화면 표시만."""
     TARGET = "수분부족"
     HOLD_SEC, RUN_SEC, REST_SEC = 10.0, 5.0, 60.0
     TEST_SEC = 15.0
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.connected = False            # 펌프(마이크로비트)와 이어졌는가 — 지금은 늘 False
+        self.port = os.environ.get("GML_PUMP_PORT", "/dev/serial0")
+        self.fd = None
+        self.connected = False            # UART 포트를 열었는가(마이크로비트가 받는지는 알 수 없다)
+        self._open()
         self.since = None                 # '수분부족'이 이어지기 시작한 시각
         self.pump_until = 0.0
         self.rest_until = 0.0
         self.test_until = 0.0
         self.runs = 0
         self.last_state = None
+
+    def _open(self):
+        try:
+            import termios
+            fd = os.open(self.port, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
+            a = termios.tcgetattr(fd)
+            a[0] = 0; a[1] = 0; a[3] = 0                      # iflag·oflag·lflag 끔(raw)
+            a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+            a[4] = a[5] = termios.B115200
+            termios.tcsetattr(fd, termios.TCSANOW, a)
+            self.fd, self.connected = fd, True
+        except (OSError, ImportError):
+            self.fd, self.connected = None, False
+
+    def _send(self):
+        if self.fd is None:
+            self._open()
+        if self.fd is None:
+            return
+        try:
+            os.write(self.fd, b"P\n")
+        except OSError:
+            try:
+                os.close(self.fd)
+            except OSError:
+                pass
+            self.fd, self.connected = None, False
 
     def test(self):
         with self.lock:
@@ -405,6 +436,7 @@ class FarmPump:
                 self.pump_until = now + self.RUN_SEC
                 self.rest_until = self.pump_until + self.REST_SEC
                 self.runs += 1
+                self._send()
 
     def status(self, now=None):
         now = time.time() if now is None else now
