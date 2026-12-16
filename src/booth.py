@@ -370,17 +370,17 @@ class Booth:
 
 class FarmPump:
     """본 판정이 '수분부족'으로 HOLD_SEC 이상 이어지면 펌프를 RUN_SEC 동안 켜고, REST_SEC 동안 쉰다.
-    펌프를 켤 때 파이 UART(8번 핀 TX, 115200)로 "P\n" 한 줄을 보낸다. 마이크로비트(IoT:bit P9 = RX)가
-    받으면 릴레이(P16)를 5초 켠다. 포트는 GML_PUMP_PORT(기본 /dev/serial0). 열리지 않으면 화면 표시만."""
+    펌프를 켤 때 마이크로비트로 "P\n" 한 줄을 보낸다(115200). 마이크로비트는 USB 선으로 파이에 꽂혀
+    /dev/ttyACM* 로 보이고, 받으면 릴레이(P16)를 5초 켠다. GML_PUMP_PORT 로 바꿀 수 있다. 못 열면 화면 표시만."""
     TARGET = "수분부족"
     HOLD_SEC, RUN_SEC, REST_SEC = 10.0, 5.0, 60.0
     TEST_SEC = 15.0
 
     def __init__(self):
         self.lock = threading.Lock()
-        self.port = os.environ.get("GML_PUMP_PORT", "/dev/serial0")
+        self.port = os.environ.get("GML_PUMP_PORT", "")
         self.fd = None
-        self.connected = False            # UART 포트를 열었는가(마이크로비트가 받는지는 알 수 없다)
+        self.connected = False            # 마이크로비트 USB 포트를 열었는가(마이크로비트가 받는지는 알 수 없다)
         self._open()
         self.since = None                 # '수분부족'이 이어지기 시작한 시각
         self.pump_until = 0.0
@@ -392,7 +392,10 @@ class FarmPump:
     def _open(self):
         try:
             import termios
-            fd = os.open(self.port, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
+            port = self.port or (sorted(glob.glob("/dev/ttyACM*")) + [""])[0]
+            if not port:
+                raise OSError("마이크로비트 USB 없음")
+            fd = os.open(port, os.O_WRONLY | os.O_NOCTTY | os.O_NONBLOCK)
             a = termios.tcgetattr(fd)
             a[0] = 0; a[1] = 0; a[3] = 0                      # iflag·oflag·lflag 끔(raw)
             a[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
