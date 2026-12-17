@@ -636,6 +636,18 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
                 stamps.append(int(os.path.getmtime(p)))
         return str(max(stamps)) if stamps else "0"
 
+    # 12-17 사용자 지시: 4B(GML_REMOTE)는 관람객 화면 /live 와 관리자 창 /farm 만 쓴다. 나머지는 막는다.
+    if REMOTE:
+        from flask import redirect, abort
+        _remote_ok = ("/live", "/farm", "/data", "/api/farm", "/api/farm/show", "/api/farm/clear")
+
+        @app.before_request
+        def _remote_only():
+            if request.path == "/":
+                return redirect("/live")
+            if request.path not in _remote_ok:
+                abort(404)
+
     @app.route("/")
     def index():
         if not web_dir:
