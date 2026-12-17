@@ -29,6 +29,7 @@ canvas { display: block; width: 100%; max-width: 720px; height: 160px; }
 
 <details id="admin">
 <summary>관리자</summary>
+<p>보여 줄 화면: <a href="/live" target="_blank">/live</a></p>
 <div id="adminAuth">
 <input id="adminPw" type="password" placeholder="관리자 비밀번호">
 <button id="adminLogin">로그인</button>
@@ -37,8 +38,7 @@ canvas { display: block; width: 100%; max-width: 720px; height: 160px; }
 <label>몇 초 뒤 <input id="delay" type="number" min="0" max="3600" value="10" style="width:5em"> 초</label>
 <button data-sec="10">10초</button> <button data-sec="30">30초</button>
 <p>
-<button id="showPump">수분부족 + 펌프</button>
-<button id="showOnly">수분부족 라벨만</button>
+<button id="showPump">시작 (수분부족 + 펌프)</button>
 <button id="showClear">해제</button>
 </p>
 <p id="adminState"></p>
@@ -106,7 +106,6 @@ $("adminLogin").onclick = async () => {
 };
 document.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { $("delay").value = b.dataset.sec; });
 $("showPump").onclick = () => call("/api/farm/show", {delay: +$("delay").value, pump: true});
-$("showOnly").onclick = () => call("/api/farm/show", {delay: +$("delay").value, pump: false});
 $("showClear").onclick = () => call("/api/farm/clear");
 checkAuth();
 async function tick() {
