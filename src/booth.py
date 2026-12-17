@@ -374,7 +374,8 @@ class FarmPump:
     /dev/ttyACM* 로 보이고, 받으면 릴레이(P16)를 5초 켠다. GML_PUMP_PORT 로 바꿀 수 있다. 못 열면 화면 표시만."""
     TARGET = "수분부족"
     HOLD_SEC, RUN_SEC, REST_SEC = 10.0, 5.0, 60.0
-    TEST_SEC = 15.0
+    # 관리자 창 '연출': 정한 초 뒤에 판정과 상관없이 '수분부족' 라벨을 띄운다(펌프도 켤지 고른다).
+    # 실제 신호·모델로 정하지 않는다 — 전시용 라벨일 뿐이다(사용자 결정 12-17).
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -385,7 +386,9 @@ class FarmPump:
         self.since = None                 # '수분부족'이 이어지기 시작한 시각
         self.pump_until = 0.0
         self.rest_until = 0.0
-        self.test_until = 0.0
+        self.show_at = None               # 연출: 이 시각이 되면 '수분부족' 라벨
+        self.show_pump = False            # 연출: 그때 펌프도 켜는가
+        self.showing = False              # 연출 라벨이 떠 있는가(해제할 때까지)
         self.runs = 0
         self.last_state = None
 
@@ -419,16 +422,35 @@ class FarmPump:
                 pass
             self.fd, self.connected = None, False
 
-    def test(self):
+    def schedule(self, delay, pump, now=None):
+        """delay 초 뒤에 '수분부족' 라벨을 띄운다. pump=True 면 그 순간 펌프도 RUN_SEC 켠다."""
+        now = time.time() if now is None else now
         with self.lock:
-            self.test_until = time.time() + self.TEST_SEC
+            self.show_at = now + max(0.0, float(delay))
+            self.show_pump = bool(pump)
+            self.showing = False
+            self._fire(now)
+
+    def clear(self):
+        with self.lock:
+            self.show_at, self.show_pump, self.showing = None, False, False
+
+    def _fire(self, now):
+        # lock 안에서 부른다
+        if self.show_at is not None and not self.showing and now >= self.show_at:
+            self.showing = True
+            if self.show_pump and now >= self.pump_until:
+                self.pump_until = now + self.RUN_SEC
+                self.rest_until = self.pump_until + self.REST_SEC
+                self.runs += 1
+                self._send()
 
     def update(self, state, now=None):
         """실시간 루프가 판정이 나올 때마다 부른다."""
         now = time.time() if now is None else now
         with self.lock:
-            testing = now < self.test_until
-            eff = self.TARGET if testing else state
+            self._fire(now)
+            eff = state
             self.last_state = state
             if eff == self.TARGET:
                 self.since = self.since or now
@@ -444,10 +466,13 @@ class FarmPump:
     def status(self, now=None):
         now = time.time() if now is None else now
         with self.lock:
-            testing = now < self.test_until
+            self._fire(now)
+            waiting = self.show_at is not None and not self.showing
             return {"ok": True, "connected": self.connected, "target": self.TARGET,
-                    "state": self.last_state, "testing": testing,
-                    "test_left": round(max(0.0, self.test_until - now), 1),
+                    "state": self.last_state,
+                    "show": self.showing, "show_pump": self.show_pump,
+                    "show_wait": waiting,
+                    "show_left": round(max(0.0, self.show_at - now), 1) if waiting else 0.0,
                     "held_sec": round(now - self.since, 1) if self.since else 0.0,
                     "pump_on": now < self.pump_until,
                     "pump_left": round(max(0.0, self.pump_until - now), 1),

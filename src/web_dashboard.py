@@ -735,9 +735,24 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
     def api_farm():
         return jsonify(_farm_status())
 
-    @app.route("/api/farm/test", methods=["POST"])
-    def api_farm_test():
-        _farm[0].test()
+    # 관리자 창 연출: N초 뒤 '수분부족' 라벨(+펌프). 펌프가 움직이므로 관리자 로그인.
+    @app.route("/api/farm/show", methods=["POST"])
+    @require_admin
+    def api_farm_show():
+        body = request.get_json(silent=True) or {}
+        try:
+            delay = float(body.get("delay", 10))
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "초를 숫자로 넣으세요"}), 400
+        if not 0 <= delay <= 3600:
+            return jsonify({"ok": False, "error": "0~3600초로 넣으세요"}), 400
+        _farm[0].schedule(delay, bool(body.get("pump")))
+        return jsonify(_farm_status())
+
+    @app.route("/api/farm/clear", methods=["POST"])
+    @require_admin
+    def api_farm_clear():
+        _farm[0].clear()
         return jsonify(_farm_status())
 
     @app.route("/data")
