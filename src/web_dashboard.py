@@ -41,6 +41,10 @@ _latest = {"ready": False}
 # GML_REMOTE=http://<파이5 IP>:5000 이면 /data 를 그 주소에서 가져오고(못 받으면 503 — 가짜 신호로 안 바꾼다),
 # 관리자 연출('수분부족' 라벨)만 이 서버가 덮어쓴다. 비어 있으면 원래대로 자기 센서.
 REMOTE = os.environ.get("GML_REMOTE", "").rstrip("/")
+# GML_MIN_PROBA: 정상이 아닌 판정은 그 확률이 이 값 이상일 때만 화면 state 로 쓰고, 아니면 '정상'으로 보낸다
+# (12-17 사용자 요청 "/live 에서 정상이 주로 나오게"). probs 는 모델 출력 그대로, state·proba 만 바뀐다.
+# 기본 0.5 — 정상/한 클래스 둘뿐인 모델이면 거의 바뀌지 않는다.
+MIN_PROBA = float(os.environ.get("GML_MIN_PROBA", "0.5"))
 # 부스 화면(/booth 체험, /farm 전시)용. 실시간 루프가 읽은 표본을 그대로 넘겨받는다(src/booth.py).
 _booth = [None]
 _farm = [None]
@@ -294,6 +298,9 @@ def _payload(result, recent, clf):
         spec = np.asarray(result["spectrogram_db"], dtype=float)
         filt = result["filtered_signal"]
         state, proba, probs = result["state"], result["proba"], result["probs"]
+        if (state != "정상" and isinstance(probs, dict) and "정상" in probs
+                and proba is not None and proba < MIN_PROBA):
+            state, proba = "정상", probs["정상"]
     # 모델이 실제로 보는 입력(0.01–1 Hz 로 거른 30초 창과 그 스펙트로그램)을 화면에 같이 보낸다.
     # /live 의 큰 스펙트로그램은 원신호 4.1초 FFT 라 0–1 Hz 대역이 맨 아래 몇 칸에 뭉개져
     # 판정 근거를 볼 수 없었다(0절 ㊳).
