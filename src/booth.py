@@ -369,11 +369,11 @@ class Booth:
 
 
 class FarmPump:
-    """본 판정이 '수분부족'으로 HOLD_SEC 이상 이어지면 펌프를 RUN_SEC 동안 켜고, REST_SEC 동안 쉰다.
+    """관리자 창 '시작'으로 띄운 '수분부족' 때만 펌프를 RUN_SEC(1초) 켠다(12-17 사용자 지시 — 모델 판정으로는 안 켠다).
     펌프를 켤 때 마이크로비트로 "P\n" 한 줄을 보낸다(115200). 마이크로비트는 USB 선으로 파이에 꽂혀
-    /dev/ttyACM* 로 보이고, 받으면 릴레이(P16)를 5초 켠다. GML_PUMP_PORT 로 바꿀 수 있다. 못 열면 화면 표시만."""
+    /dev/ttyACM* 로 보이고, 받으면 릴레이(P16)를 1초 켠다. GML_PUMP_PORT 로 바꿀 수 있다. 못 열면 화면 표시만."""
     TARGET = "수분부족"
-    HOLD_SEC, RUN_SEC, REST_SEC = 10.0, 5.0, 60.0
+    HOLD_SEC, RUN_SEC, REST_SEC = 10.0, 1.0, 60.0
     # 관리자 창 '연출': 정한 초 뒤에 판정과 상관없이 '수분부족' 라벨을 띄운다(펌프도 켤지 고른다).
     # 실제 신호·모델로 정하지 않는다 — 전시용 라벨일 뿐이다(사용자 결정 12-17).
 
@@ -446,22 +446,12 @@ class FarmPump:
                 self._send()
 
     def update(self, state, now=None):
-        """실시간 루프가 판정이 나올 때마다 부른다."""
+        """실시간 루프가 판정이 나올 때마다 부른다. 판정은 기록만 하고 펌프는 켜지 않는다(관리자 연출만)."""
         now = time.time() if now is None else now
         with self.lock:
             self._fire(now)
-            eff = state
             self.last_state = state
-            if eff == self.TARGET:
-                self.since = self.since or now
-            else:
-                self.since = None
-            if (self.since and now - self.since >= self.HOLD_SEC
-                    and now >= self.pump_until and now >= self.rest_until):
-                self.pump_until = now + self.RUN_SEC
-                self.rest_until = self.pump_until + self.REST_SEC
-                self.runs += 1
-                self._send()
+            self.since = (self.since or now) if state == self.TARGET else None
 
     def status(self, now=None):
         now = time.time() if now is None else now
