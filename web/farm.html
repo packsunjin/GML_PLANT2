@@ -3,113 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>스마트팜 전시</title>
-<!-- 디자인 없음(2026-11-12). 판정·펌프 판단은 서버(src/booth.py FarmPump)가 하고, 여기는 /api/farm 값을 그대로 보인다. -->
+<title>관리자</title>
+<!-- 12-17 사용자 지시: 초만 정한다. 시작하면 그 초 뒤 /live 판정 칸이 '수분부족'이 되고 펌프 5초. -->
 <style>
-canvas { display: block; width: 100%; max-width: 720px; height: 160px; }
+body { font-family: sans-serif; padding: 24px; font-size: 20px; }
+input { font-size: 24px; width: 5em; }
+button { font-size: 22px; padding: 8px 20px; margin-right: 8px; }
 </style>
 </head>
 <body>
-<p id="src"></p>
-<h1>식물 전기신호 스마트팜</h1>
-
-<h2>전압</h2>
-<canvas id="sig"></canvas>
-<p id="env"></p>
-
-<h2>판정</h2>
-<p id="state">-</p>
-<p id="stateText"></p>
-<progress id="hold" max="1" value="0"></progress>
-
-<h2>펌프</h2>
-<p id="pump">-</p>
-<p id="pumpText"></p>
-<p id="notice"></p>
-
-<details id="admin">
-<summary>관리자</summary>
-<p>보여 줄 화면: <a href="/live" target="_blank">/live</a></p>
-<div id="adminAuth">
-<input id="adminPw" type="password" placeholder="관리자 비밀번호">
-<button id="adminLogin">로그인</button>
-</div>
-<div id="adminControls" hidden>
-<label>몇 초 뒤 <input id="delay" type="number" min="0" max="3600" value="10" style="width:5em"> 초</label>
-<button data-sec="10">10초</button> <button data-sec="30">30초</button>
-<p>
-<button id="showPump">시작 (수분부족 + 펌프)</button>
-<button id="showClear">해제</button>
-</p>
-<p id="adminState"></p>
-</div>
-<p id="adminMsg"></p>
-</details>
-
+<p><input id="delay" type="number" min="0" max="3600" value="10"> 초 뒤</p>
+<p><button id="start">시작</button><button id="clear">해제</button></p>
+<p id="msg"></p>
 <script>
 const $ = id => document.getElementById(id);
-let buf = [], lastT = 0, N = 600;
-
-function draw() {
-  const c = $("sig"), W = c.clientWidth, H = c.clientHeight;
-  if (!W) return;
-  if (c.width !== W) { c.width = W; c.height = H; }
-  const g = c.getContext("2d"); g.clearRect(0, 0, W, H);
-  if (buf.length < 2) return;
-  let lo = Math.min(...buf), hi = Math.max(...buf); const m = Math.max(1, (hi - lo) * .1); lo -= m; hi += m;
-  g.beginPath();
-  buf.forEach((v, i) => { const x = (N - buf.length + i) / (N - 1) * W, y = H - (v - lo) / (hi - lo) * H; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-  g.stroke();
-  g.fillText(hi.toFixed(0) + " mV", 2, 10); g.fillText(lo.toFixed(0) + " mV", 2, H - 2);
-}
-function render(d) {
-  $("src").textContent = d.source_kind === "hardware" ? "센서 연결됨" : "센서 없음(" + (d.source || "시뮬레이션") + ")";
-  const now = performance.now(), hz = d.signal_hz || 10; N = Math.round(60 * hz);
-  if (d.signal && d.signal.length) {       // 서버가 준 0.1초 평균을 지난 폴링 뒤 흐른 시간만큼만 이어 붙인다
-    const n = lastT ? Math.min(d.signal.length, Math.max(1, Math.round((now - lastT) / 1000 * hz))) : d.signal.length;
-    buf = buf.concat(d.signal.slice(-n).map(v => v * 1000)).slice(-N);
-  }
-  lastT = now; draw();
-  const e = d.env;
-  $("env").textContent = e && e.temp_c != null ? e.temp_c + " °C, 습도 " + e.humidity_pct + " %" : "";
-  $("state").textContent = d.show ? d.target : (d.state || "판정 없음");
-  $("stateText").textContent = d.show ? ""
-    : d.state && d.state !== "판정 없음" ? "모델 " + d.model + (d.proba != null ? ", " + Math.round(d.proba * 100) + "%" : "") : (d.worker_error || "");
-  $("hold").value = Math.min(1, d.held_sec / d.hold_sec);
-  $("pump").textContent = d.pump_on ? "켜짐 (" + Math.ceil(d.pump_left) + "초 남음)" : "꺼짐";
-  $("pumpText").textContent = "수분부족 " + d.hold_sec + "초 → 펌프 " + d.run_sec + "초 → 쉼 " + d.rest_sec + "초. 지금까지 " + d.runs + "번"
-    + (d.rest_left > 0 ? ", 쉬는 중 " + Math.ceil(d.rest_left) + "초" : "");
-  $("notice").textContent = d.connected ? "" : "펌프 연결 안 됨 (화면 표시만)";
-  $("adminState").textContent = d.show_wait ? Math.ceil(d.show_left) + "초 뒤 수분부족" + (d.show_pump ? " + 펌프" : " (라벨만)")
-    : d.show ? "수분부족 띄우는 중" + (d.show_pump ? " (펌프 켰음)" : " (라벨만)") : "꺼짐";
-}
-async function call(url, body) {
+async function post(url, body) {
   try {
-    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
-    const d = await r.json();
-    if (d.need_auth) { $("adminAuth").hidden = false; $("adminControls").hidden = true; }
-    $("adminMsg").textContent = d.ok === false ? (d.error || "실패") : "";
-    if (d.ok !== false && "show" in d) render(d);
-    return d;
-  } catch (e) { $("adminMsg").textContent = "서버 연결 끊김"; return {ok: false}; }
+    const d = await (await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})})).json();
+    if (d.ok === false) $("msg").textContent = d.error || "실패"; else show(d);
+  } catch (e) { $("msg").textContent = "서버 연결 끊김"; }
 }
-async function checkAuth() {
-  try {
-    const a = await (await fetch("/api/auth")).json();
-    const on = a.authed || !a.configured;
-    $("adminAuth").hidden = on; $("adminControls").hidden = !on;
-  } catch (e) {}
+function show(d) {
+  $("msg").textContent = d.show_wait ? Math.ceil(d.show_left) + "초 남음" : d.show ? "수분부족 중" : "";
 }
-$("adminLogin").onclick = async () => {
-  const a = await call("/api/auth/login", {password: $("adminPw").value});
-  if (a.ok) { $("adminPw").value = ""; checkAuth(); }
-};
-document.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { $("delay").value = b.dataset.sec; });
-$("showPump").onclick = () => call("/api/farm/show", {delay: +$("delay").value, pump: true});
-$("showClear").onclick = () => call("/api/farm/clear");
-checkAuth();
+$("start").onclick = () => post("/api/farm/show", {delay: +$("delay").value, pump: true});
+$("clear").onclick = () => post("/api/farm/clear");
 async function tick() {
-  try { render(await (await fetch("/api/farm")).json()); } catch (e) { $("src").textContent = "서버 연결 끊김"; }
+  try { show(await (await fetch("/api/farm")).json()); } catch (e) {}
   setTimeout(tick, 500);
 }
 tick();
