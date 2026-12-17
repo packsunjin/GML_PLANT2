@@ -427,6 +427,7 @@ function niceTicks(lo, hi, n) {
 const PAD = { l: 52, r: 12, t: 8, b: 26 };
 const VPAD = { l: 62, r: 12, t: 8, b: 40 };       // 전위 그래프(축 이름 자리)
 const TRACE = "#1f77b4";                          // matplotlib 기본 파랑(부스 화면과 같게)
+const PLOT_BG = "#ffffff", PLOT_INK = "#111111", PLOT_GRID = "#e6e6e6";   // 부스 화면과 같은 색(밝기 테마와 상관없이)
 const PLOT_FONT = "12px 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif";
 
 /* ════════════════ 전위 그래프 ════════════════ */
@@ -436,7 +437,7 @@ function renderVolt() {
   const PAD = VPAD;
   const { g, w, h } = fit($("voltCv"));
   const pw = w - PAD.l - PAD.r, ph = h - PAD.t - PAD.b;
-  g.clearRect(0, 0, w, h);
+  g.fillStyle = PLOT_BG; g.fillRect(0, 0, w, h);   // 어두운 화면에서도 부스처럼 흰 바탕
   // 요청 사이(0.5초)에도 부드럽게 흐르도록 한 요청 간격만큼 늦춰 보여 준다.
   const lag = POLL_MS / 1000;
   const tDisp = mode === "down" ? tNow : tNow - lag + Math.min(lag, performance.now() / 1000 - lastPollT);
@@ -449,11 +450,11 @@ function renderVolt() {
   const X = t => PAD.l + (t - t0) / VIEW_SEC * pw;
   const Y = v => PAD.t + (1 - (v - lo) / (hi - lo)) * ph;
 
-  const ink = css("--text-primary");
+  const ink = PLOT_INK;
   g.font = PLOT_FONT; g.lineWidth = 1;
   const yt = niceTicks(lo, hi, 4), xt = niceTicks(-VIEW_SEC, 0, 6);
   // 격자
-  g.strokeStyle = css("--grid");
+  g.strokeStyle = PLOT_GRID;
   for (const v of yt) { const y = Math.round(Y(v)) + 0.5; g.beginPath(); g.moveTo(PAD.l, y); g.lineTo(PAD.l + pw, y); g.stroke(); }
   for (const s of xt) { const x = Math.round(PAD.l + (s + VIEW_SEC) / VIEW_SEC * pw) + 0.5; g.beginPath(); g.moveTo(x, PAD.t); g.lineTo(x, PAD.t + ph); g.stroke(); }
   // 바깥쪽 눈금과 숫자
@@ -535,7 +536,7 @@ let specSince = -1;  // 서버에서 마지막으로 받은 줄 번호
 let specFmax = null;
 function renderSpec() {
   const { g, w, h } = fit($("specCv"));
-  g.clearRect(0, 0, w, h);
+  g.fillStyle = PLOT_BG; g.fillRect(0, 0, w, h);   // 어두운 화면에서도 부스처럼 흰 바탕
   const d = latest;
   // 실시간 스펙트로그램 페이지(live_spectrogram.html)와 같은 출력 방식:
   // 보이는 범위(0–10 Hz 또는 0–125 Hz)의 줄만 그리고, 색 범위는 0 Hz 줄을 뺀 값의 5–99.5 백분위
@@ -544,9 +545,9 @@ function renderSpec() {
   const S = specHist.length ? Array.from({ length: nb }, (_, fi) => specHist.map(c => c.col[fi])) : null;
   const pw = w - SPAD.l - SPAD.r, ph = h - SPAD.t - SPAD.b;
   const fHi = Math.min(specRange, nbAll * specDf || specRange), win = SPEC_SEC;
-  const ink = css("--text-primary");
+  const ink = PLOT_INK;
   if (!S || !S.length || !S[0].length) {
-    g.fillStyle = css("--text-muted"); g.font = "12px system-ui"; g.textAlign = "center";
+    g.fillStyle = "#666"; g.font = PLOT_FONT; g.textAlign = "center";
     g.fillText("스펙트로그램 대기 중", w / 2, h / 2);
     return;
   }
