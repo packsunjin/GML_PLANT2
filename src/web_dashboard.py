@@ -37,6 +37,10 @@ from inference import RealtimeClassifier, SAMPLE_RATE_HZ
 
 # 최신 결과를 담는 공유 상태 (백그라운드 스레드가 갱신, 웹 요청이 읽음)
 _latest = {"ready": False}
+# 스마트팜 전시(12-17 사용자 지시): 파이 4B 는 센서가 없어 파이 5(실측)의 /data 를 그대로 받아 /live 에 띄운다.
+# GML_REMOTE=http://<파이5 IP>:5000 이면 /data 를 그 주소에서 가져오고(못 받으면 503 — 가짜 신호로 안 바꾼다),
+# 관리자 연출('수분부족' 라벨)만 이 서버가 덮어쓴다. 비어 있으면 원래대로 자기 센서.
+REMOTE = os.environ.get("GML_REMOTE", "").rstrip("/")
 # 부스 화면(/booth 체험, /farm 전시)용. 실시간 루프가 읽은 표본을 그대로 넘겨받는다(src/booth.py).
 _booth = [None]
 _farm = [None]
@@ -406,7 +410,7 @@ def _worker(clf, source):
                     payload["source_kind"] = src_kind
                     payload["source"] = src_label
                     if _farm[0] is not None:
-                        _farm[0].update(payload["state"])
+                        _farm[0].update(None if REMOTE else payload["state"])
                     with _lock:
                         old_err = _latest.get("worker_error")
                         _latest.clear()
@@ -443,7 +447,7 @@ def _worker(clf, source):
                 payload["source_kind"] = src_kind   # hardware / sim / csv
                 payload["source"] = src_label       # 사람이 읽는 라벨
                 if _farm[0] is not None:
-                    _farm[0].update(payload["state"])
+                    _farm[0].update(None if REMOTE else payload["state"])
                 with _lock:
                     _latest.clear()
                     _latest.update(payload)
@@ -755,12 +759,30 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
         _farm[0].clear()
         return jsonify(_farm_status())
 
+    def _farm_override(d):
+        # 관리자 연출이 켜져 있으면 판정 칸만 '수분부족'으로 덮는다(신호·스펙트로그램은 그대로).
+        if _farm[0] is None or not _farm[0].status()["show"]:
+            return d
+        t = _farm[0].TARGET
+        cls = [c for c in (d.get("classes") or []) if c != t] + [t]
+        d.update(state=t, proba=1.0, classes=cls, probs=[1.0 if c == t else 0.0 for c in cls])
+        return d
+
     @app.route("/data")
     def data():
         try:
             since = int(request.args.get("since", -1))
         except ValueError:
             since = -1
+        if REMOTE:
+            import json as _json
+            import urllib.request
+            try:
+                with urllib.request.urlopen(f"{REMOTE}/data?since={since}", timeout=1.5) as r:
+                    d = _json.loads(r.read().decode("utf-8"))
+            except Exception as e:                       # 파이 5 가 안 닿으면 화면이 '연결 끊김'을 띄운다
+                return jsonify({"ok": False, "error": f"파이 5 연결 안 됨: {e}"}), 503
+            return jsonify(_farm_override(d))
         with _lock:
             d = dict(_latest)
             cols = [(i, c) for i, c in _live_cols if i > since]
@@ -777,7 +799,7 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
         if d["paused"]:
             with _job_lock:
                 d["paused_by"] = _job.get("label")
-        return jsonify(d)
+        return jsonify(_farm_override(d))
 
     # ---- 모드 전환 (SSH 없이 브라우저에서) -----------------------------
     # RealtimeClassifier 는 매 스텝마다 self.sim_state 를 읽으므로, 값만 바꿔도
