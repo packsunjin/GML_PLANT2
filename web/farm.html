@@ -26,7 +26,25 @@ canvas { display: block; width: 100%; max-width: 720px; height: 160px; }
 <p id="pump">-</p>
 <p id="pumpText"></p>
 <p id="notice"></p>
-<button id="test">시험 (15초 동안 수분부족으로 가정)</button>
+
+<details id="admin">
+<summary>관리자</summary>
+<div id="adminAuth">
+<input id="adminPw" type="password" placeholder="관리자 비밀번호">
+<button id="adminLogin">로그인</button>
+</div>
+<div id="adminControls" hidden>
+<label>몇 초 뒤 <input id="delay" type="number" min="0" max="3600" value="10" style="width:5em"> 초</label>
+<button data-sec="10">10초</button> <button data-sec="30">30초</button>
+<p>
+<button id="showPump">수분부족 + 펌프</button>
+<button id="showOnly">수분부족 라벨만</button>
+<button id="showClear">해제</button>
+</p>
+<p id="adminState"></p>
+</div>
+<p id="adminMsg"></p>
+</details>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -54,16 +72,43 @@ function render(d) {
   lastT = now; draw();
   const e = d.env;
   $("env").textContent = e && e.temp_c != null ? e.temp_c + " °C, 습도 " + e.humidity_pct + " %" : "";
-  $("state").textContent = d.testing ? d.target + " (시험)" : (d.state || "판정 없음");
-  $("stateText").textContent = d.testing ? "시험 " + Math.ceil(d.test_left) + "초 남음"
+  $("state").textContent = d.show ? d.target : (d.state || "판정 없음");
+  $("stateText").textContent = d.show ? ""
     : d.state && d.state !== "판정 없음" ? "모델 " + d.model + (d.proba != null ? ", " + Math.round(d.proba * 100) + "%" : "") : (d.worker_error || "");
   $("hold").value = Math.min(1, d.held_sec / d.hold_sec);
   $("pump").textContent = d.pump_on ? "켜짐 (" + Math.ceil(d.pump_left) + "초 남음)" : "꺼짐";
   $("pumpText").textContent = "수분부족 " + d.hold_sec + "초 → 펌프 " + d.run_sec + "초 → 쉼 " + d.rest_sec + "초. 지금까지 " + d.runs + "번"
     + (d.rest_left > 0 ? ", 쉬는 중 " + Math.ceil(d.rest_left) + "초" : "");
   $("notice").textContent = d.connected ? "" : "펌프 연결 안 됨 (화면 표시만)";
+  $("adminState").textContent = d.show_wait ? Math.ceil(d.show_left) + "초 뒤 수분부족" + (d.show_pump ? " + 펌프" : " (라벨만)")
+    : d.show ? "수분부족 띄우는 중" + (d.show_pump ? " (펌프 켰음)" : " (라벨만)") : "꺼짐";
 }
-$("test").onclick = async () => { try { render(await (await fetch("/api/farm/test", {method: "POST"})).json()); } catch (e) {} };
+async function call(url, body) {
+  try {
+    const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+    const d = await r.json();
+    if (d.need_auth) { $("adminAuth").hidden = false; $("adminControls").hidden = true; }
+    $("adminMsg").textContent = d.ok === false ? (d.error || "실패") : "";
+    if (d.ok !== false && "show" in d) render(d);
+    return d;
+  } catch (e) { $("adminMsg").textContent = "서버 연결 끊김"; return {ok: false}; }
+}
+async function checkAuth() {
+  try {
+    const a = await (await fetch("/api/auth")).json();
+    const on = a.authed || !a.configured;
+    $("adminAuth").hidden = on; $("adminControls").hidden = !on;
+  } catch (e) {}
+}
+$("adminLogin").onclick = async () => {
+  const a = await call("/api/auth/login", {password: $("adminPw").value});
+  if (a.ok) { $("adminPw").value = ""; checkAuth(); }
+};
+document.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { $("delay").value = b.dataset.sec; });
+$("showPump").onclick = () => call("/api/farm/show", {delay: +$("delay").value, pump: true});
+$("showOnly").onclick = () => call("/api/farm/show", {delay: +$("delay").value, pump: false});
+$("showClear").onclick = () => call("/api/farm/clear");
+checkAuth();
 async function tick() {
   try { render(await (await fetch("/api/farm")).json()); } catch (e) { $("src").textContent = "서버 연결 끊김"; }
   setTimeout(tick, 500);
