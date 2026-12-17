@@ -739,9 +739,8 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
     def api_farm():
         return jsonify(_farm_status())
 
-    # 관리자 창 연출: N초 뒤 '수분부족' 라벨(+펌프). 펌프가 움직이므로 관리자 로그인.
+    # 관리자 창 연출: N초 뒤 '수분부족' 라벨(+펌프). 12-17 사용자 지시로 로그인 없이 초만 정한다.
     @app.route("/api/farm/show", methods=["POST"])
-    @require_admin
     def api_farm_show():
         body = request.get_json(silent=True) or {}
         try:
@@ -754,7 +753,6 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
         return jsonify(_farm_status())
 
     @app.route("/api/farm/clear", methods=["POST"])
-    @require_admin
     def api_farm_clear():
         _farm[0].clear()
         return jsonify(_farm_status())
