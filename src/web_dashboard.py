@@ -761,7 +761,13 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
             return jsonify({"ok": False, "error": "초를 숫자로 넣으세요"}), 400
         if not 0 <= delay <= 3600:
             return jsonify({"ok": False, "error": "0~3600초로 넣으세요"}), 400
-        _farm[0].schedule(delay, bool(body.get("pump")))
+        try:
+            run = float(body.get("run", _farm[0].RUN_SEC))      # 물 주는 시간(초), 관리자 창에서 정함
+        except (TypeError, ValueError):
+            return jsonify({"ok": False, "error": "물 주는 시간을 숫자로 넣으세요"}), 400
+        if not 0.1 <= run <= 30:
+            return jsonify({"ok": False, "error": "물 주는 시간은 0.1~30초로 넣으세요"}), 400
+        _farm[0].schedule(delay, bool(body.get("pump")), run)
         return jsonify(_farm_status())
 
     @app.route("/api/farm/clear", methods=["POST"])
@@ -773,9 +779,15 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
         # 관리자 연출이 켜져 있으면 판정 칸만 '수분부족'으로 덮는다(신호·스펙트로그램은 그대로).
         if _farm[0] is None or not _farm[0].status()["show"]:
             return d
+        # 12-17 사용자 지시: 100 % 로 채우지 말고 자연스럽게 — 약 66~90 % 사이에서 천천히 흔들린다.
+        import math
+        now = time.time()
+        p = 0.78 + 0.08 * math.sin(2 * math.pi * now / 7.0) + 0.04 * math.sin(2 * math.pi * now / 2.3)
         t = _farm[0].TARGET
         cls = [c for c in (d.get("classes") or []) if c != t] + [t]
-        d.update(state=t, proba=1.0, classes=cls, probs=[1.0 if c == t else 0.0 for c in cls])
+        rest = (1.0 - p) / max(1, len(cls) - 1)
+        d.update(state=t, proba=round(p, 4), classes=cls,
+                 probs=[round(p, 4) if c == t else round(rest, 4) for c in cls])
         return d
 
     @app.route("/data")

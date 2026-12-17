@@ -369,9 +369,9 @@ class Booth:
 
 
 class FarmPump:
-    """관리자 창 '시작'으로 띄운 '수분부족' 때만 펌프를 RUN_SEC(1.5초) 켠다(12-17 사용자 지시 — 모델 판정으로는 안 켠다).
-    펌프를 켤 때 마이크로비트로 "P\n" 한 줄을 보낸다(115200). 마이크로비트는 USB 선으로 파이에 꽂혀
-    /dev/ttyACM* 로 보이고, 받으면 릴레이(P16)를 1.5초 켠다. GML_PUMP_PORT 로 바꿀 수 있다. 못 열면 화면 표시만."""
+    """관리자 창 '시작'으로 띄운 '수분부족' 때만 펌프를 켠다(시간은 관리자 창에서 정함, 기본 RUN_SEC 1.5초)(12-17 사용자 지시 — 모델 판정으로는 안 켠다).
+    펌프를 켤 때 마이크로비트로 "P<밀리초>\n" 한 줄을 보낸다(115200, 예 P1500). 마이크로비트는 USB 선으로 파이에 꽂혀
+    /dev/ttyACM* 로 보이고, 받으면 릴레이(P16)를 그 밀리초만큼 켠다. GML_PUMP_PORT 로 바꿀 수 있다. 못 열면 화면 표시만."""
     TARGET = "수분부족"
     HOLD_SEC, RUN_SEC, REST_SEC = 10.0, 1.5, 60.0
     # 관리자 창 '연출': 정한 초 뒤에 판정과 상관없이 '수분부족' 라벨을 띄운다(펌프도 켤지 고른다).
@@ -388,6 +388,7 @@ class FarmPump:
         self.rest_until = 0.0
         self.show_at = None               # 연출: 이 시각이 되면 '수분부족' 라벨
         self.show_pump = False            # 연출: 그때 펌프도 켜는가
+        self.show_run = self.RUN_SEC      # 연출: 펌프를 몇 초 켜는가(관리자 창)
         self.showing = False              # 연출 라벨이 떠 있는가(해제할 때까지)
         self.runs = 0
         self.last_state = None
@@ -408,13 +409,13 @@ class FarmPump:
         except (OSError, ImportError):
             self.fd, self.connected = None, False
 
-    def _send(self):
+    def _send(self, sec):
         if self.fd is None:
             self._open()
         if self.fd is None:
             return
         try:
-            os.write(self.fd, b"P\n")
+            os.write(self.fd, b"P%d\n" % int(round(sec * 1000)))
         except OSError:
             try:
                 os.close(self.fd)
@@ -422,10 +423,11 @@ class FarmPump:
                 pass
             self.fd, self.connected = None, False
 
-    def schedule(self, delay, pump, now=None):
-        """delay 초 뒤에 '수분부족' 라벨을 띄운다. pump=True 면 그 순간 펌프도 RUN_SEC 켠다."""
+    def schedule(self, delay, pump, run=None, now=None):
+        """delay 초 뒤에 '수분부족' 라벨을 띄운다. pump=True 면 그 순간 펌프도 run 초(기본 RUN_SEC) 켠다."""
         now = time.time() if now is None else now
         with self.lock:
+            self.show_run = self.RUN_SEC if run is None else float(run)
             self.show_at = now + max(0.0, float(delay))
             self.show_pump = bool(pump)
             self.showing = False
@@ -440,10 +442,10 @@ class FarmPump:
         if self.show_at is not None and not self.showing and now >= self.show_at:
             self.showing = True
             if self.show_pump and now >= self.pump_until:
-                self.pump_until = now + self.RUN_SEC
+                self.pump_until = now + self.show_run
                 self.rest_until = self.pump_until + self.REST_SEC
                 self.runs += 1
-                self._send()
+                self._send(self.show_run)
 
     def update(self, state, now=None):
         """실시간 루프가 판정이 나올 때마다 부른다. 판정은 기록만 하고 펌프는 켜지 않는다(관리자 연출만)."""
@@ -467,5 +469,5 @@ class FarmPump:
                     "pump_on": now < self.pump_until,
                     "pump_left": round(max(0.0, self.pump_until - now), 1),
                     "rest_left": round(max(0.0, self.rest_until - now), 1) if now >= self.pump_until else 0.0,
-                    "runs": self.runs, "hold_sec": self.HOLD_SEC, "run_sec": self.RUN_SEC,
+                    "runs": self.runs, "hold_sec": self.HOLD_SEC, "run_sec": self.show_run,
                     "rest_sec": self.REST_SEC}
