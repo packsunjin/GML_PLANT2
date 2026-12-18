@@ -183,7 +183,8 @@ class Booth:
         m = b["model"]
         p = m.predict_proba(s.reshape(1, -1))[0]
         k = int(np.argmax(p))
-        self.pred = {"label": LABELS[int(m.classes_[k])], "proba": round(float(p[k]), 3),
+        self._pred_n = getattr(self, "_pred_n", 0) + 1          # 화면이 새 판정마다 음을 한 번 낸다(식물 악기)
+        self.pred = {"n": self._pred_n, "label": LABELS[int(m.classes_[k])], "proba": round(float(p[k]), 3),
                      "probs": {LABELS[int(c)]: round(float(q), 3) for c, q in zip(m.classes_, p)}}
 
     # ── 화면이 부르는 동작 ─────────────────────────────────────────
