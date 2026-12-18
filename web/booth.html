@@ -1425,6 +1425,11 @@ section[data-screen="done"] {
 .k-key.on { background: var(--bio-green); color: #ffffff; }
 .btn-select-model:disabled { background: #cbd5e1; color: #475569; cursor: default; }
 .schools-box { margin-bottom: 12px; }
+/* 학교 순위 + 모델 목록을 칸 하나로 스크롤 */
+.models-panel { overflow-y: auto; touch-action: pan-y; }
+.models-panel > * { flex-shrink: 0; }
+.models-table-wrap { flex: none; overflow: visible; }
+.models-scroll-body { flex: none; overflow: visible; }
 .school-row { display: grid; grid-template-columns: 0.7fr 2.6fr 1fr 1.6fr; align-items: center; padding: 10px 16px; font-size: 20px; font-weight: 800; border-bottom: 1px solid #f1f5f9; }
 .school-row .money { color: var(--bio-green-deep); font-variant-numeric: tabular-nums; }
 .rank { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; font-weight: 900; }
@@ -1878,7 +1883,12 @@ const IDLE_SEC = 90;                      // 메인에서 이만큼 아무도 �
 let fanfareFor = null;
 let last = null, busy = false, entering = false, idle = true, lastTouch = Date.now();
 
-function fit() { document.documentElement.style.zoom = Math.min(innerWidth / 1920, innerHeight / 1080); }
+function fit() {
+  const z = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.documentElement.style.zoom = z;
+  document.body.style.marginLeft = Math.max(0, (innerWidth / z - 1920) / 2) + "px";
+  document.body.style.marginTop = Math.max(0, (innerHeight / z - 1080) / 2) + "px";
+}
 fit(); addEventListener("resize", fit);
 addEventListener("pointerdown", () => { lastTouch = Date.now(); }, true);
 
