@@ -1452,23 +1452,39 @@ section[data-screen="done"] {
 .verdict-huge-display.hit { animation: hit .25s ease-out; }
 @keyframes hit { from { transform: scale(1.15); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .note-fly, .verdict-huge-display.hit { animation: none; opacity: 0; } }
+/* 선택 모델이 배운 모습 */
+.look { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: center; gap: 4px; margin: 12px 0 6px; }
+.look figure { margin: 0; text-align: center; }
+.look canvas { width: 100%; height: 120px; border-radius: 10px; border: 4px solid transparent; display: block; }
+.look figcaption { font-size: 14px; font-weight: 800; color: #475569; margin-top: 4px; }
+.look .now canvas { border-color: #0f172a; }
+.look figure.win-normal canvas { border-color: #10b981; } .look figure.win-stim canvas { border-color: #ef4444; }
+.look-arrow { text-align: center; font-size: 26px; font-weight: 900; color: #cbd5e1; }
+.look-arrow.on-normal { color: #10b981; } .look-arrow.on-stim { color: #ef4444; }
+.look-empty { padding: 20px 0; text-align: center; font-size: 16px; font-weight: 800; color: #94a3b8; }
+.model-spec { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.model-spec span { font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: #334155; }
+.verdict-huge-display { font-size: 50px; }
+.btn-hero-sparkle { height: 84px; }
+.verdict-body { padding: 2px 0; }
+.probs-bar-container { gap: 4px; padding-top: 6px; }
+.look canvas { height: 92px; }
+.look { margin: 8px 0 4px; }
+.kiosk-col-right { gap: 14px; }
+.models-panel { min-height: 250px; }
 /* 처리 과정 띠 */
-.kiosk-container { grid-template-rows: 112px minmax(0, 1fr); row-gap: 20px; }
-.pipe { grid-column: 1 / -1; display: flex; align-items: stretch; gap: 0; padding: 12px 14px; border-radius: 20px;
-  background: linear-gradient(100deg, #052e1c, #065f46 60%, #047857); color: #ecfdf5; box-shadow: 0 14px 32px rgba(6, 78, 59, .3); }
-.stage { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
-.stage-mini { flex: 1.25; }
-.st-k { font-size: 14px; font-weight: 800; color: #a7f3d0; white-space: nowrap; }
-.st-k b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: #34d399; color: #052e1c; font-size: 12px; }
-.st-v { font-size: 26px; font-weight: 900; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.st-s { font-size: 13px; color: #a7f3d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#pipeSpec { width: 54px; height: 64px; border-radius: 6px; border: 2px solid rgba(255,255,255,.5); image-rendering: auto; flex: none; }
-.flow { flex: none; width: 34px; position: relative; align-self: center; height: 8px; }
-.flow i { position: absolute; top: 0; left: 0; width: 8px; height: 8px; border-radius: 50%; background: #6ee7b7; animation: flow 1.2s linear infinite; }
-.flow i:nth-child(2) { animation-delay: .4s; } .flow i:nth-child(3) { animation-delay: .8s; }
-@keyframes flow { from { transform: translateX(0); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(26px); opacity: 0; } }
-.stage.live { box-shadow: 0 0 0 2px #fbbf24 inset; }
-@media (prefers-reduced-motion: reduce) { .flow i { animation: none; opacity: 1; } }
+.kiosk-container { grid-template-rows: 148px minmax(0, 1fr); row-gap: 18px; }
+.pipe { grid-column: 1 / -1; display: flex; align-items: stretch; padding: 12px; border-radius: 20px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 6px 18px rgba(15, 23, 42, .06); }
+.stage { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; }
+.st-body { min-width: 0; }
+.st-k { font-size: 14px; font-weight: 800; color: #475569; white-space: nowrap; }
+.st-k b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--bio-green); color: #fff; font-size: 12px; }
+.st-v { font-size: 25px; font-weight: 900; line-height: 1.2; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.st-s { font-size: 13px; line-height: 1.35; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-d { color: var(--bio-green-deep); font-weight: 700; }
+#pipeSpec { width: 46px; height: 92px; border-radius: 6px; flex: none; }
+.flow { flex: none; width: 22px; align-self: center; text-align: center; font-size: 28px; font-weight: 900; color: #94a3b8; }
+.pipe.live .stage { border-color: #f59e0b; background: #fffbeb; }
 </style>
 </head>
 <body data-active="idle">
@@ -1527,17 +1543,17 @@ section[data-screen="done"] {
 <section data-screen="main">
   <div class="kiosk-container">
     <div class="pipe">
-      <div class="stage"><div><div class="st-k"><b>1</b>줄기 전극</div><div class="st-v" id="pv1">-</div><div class="st-s" id="pv1s">은선 2가닥 · 흙 기준</div></div></div>
-      <div class="flow"><i></i><i></i><i></i></div>
-      <div class="stage"><div><div class="st-k"><b>2</b>ADC 변환</div><div class="st-v" id="pv2">-</div><div class="st-s" id="pv2s">ADS1115 16비트</div></div></div>
-      <div class="flow"><i></i><i></i><i></i></div>
-      <div class="stage"><div><div class="st-k"><b>3</b>2초 창 자르기</div><div class="st-v" id="pv3">-</div><div class="st-s" id="pv3s">기준선 빼기</div></div></div>
-      <div class="flow"><i></i><i></i><i></i></div>
-      <div class="stage stage-mini"><canvas id="pipeSpec" width="62" height="65"></canvas><div><div class="st-k"><b>4</b>스펙트로그램</div><div class="st-v" id="pv4">-</div><div class="st-s" id="pv4s">256표본 창 · 0–62.5 Hz</div></div></div>
-      <div class="flow"><i></i><i></i><i></i></div>
-      <div class="stage"><div><div class="st-k"><b>5</b>SVM 분류</div><div class="st-v" id="pv5">-</div><div class="st-s" id="pv5s"></div></div></div>
-      <div class="flow"><i></i><i></i><i></i></div>
-      <div class="stage"><div><div class="st-k"><b>6</b>판정</div><div class="st-v" id="pv6">-</div><div class="st-s" id="pv6s"></div></div></div>
+      <div class="stage"><div class="st-body"><div class="st-k"><b>1</b>줄기 전극</div><div class="st-v" id="pv1">-</div><div class="st-s">은선 2가닥 · 간격 1 cm</div><div class="st-s st-d" id="pv1s">위−아래 전압 차(차동)</div></div></div>
+      <div class="flow">›</div>
+      <div class="stage"><div class="st-body"><div class="st-k"><b>2</b>ADC 변환</div><div class="st-v" id="pv2">-</div><div class="st-s">ADS1115 16비트 · 1칸 62.5 µV</div><div class="st-s st-d" id="pv2s"></div></div></div>
+      <div class="flow">›</div>
+      <div class="stage"><div class="st-body"><div class="st-k"><b>3</b>2초 창</div><div class="st-v" id="pv3">-</div><div class="st-s">앞 20초 중앙값 빼기</div><div class="st-s st-d" id="pv3s">0.5초마다 새 창</div></div></div>
+      <div class="flow">›</div>
+      <div class="stage"><canvas id="pipeSpec" width="62" height="65"></canvas><div class="st-body"><div class="st-k"><b>4</b>스펙트로그램</div><div class="st-v" id="pv4">-</div><div class="st-s">STFT 256표본 창 · 8표본 이동</div><div class="st-s st-d" id="pv4s">0–62.5 Hz 세기(dB)</div></div></div>
+      <div class="flow">›</div>
+      <div class="stage"><div class="st-body"><div class="st-k"><b>5</b>SVM 분류</div><div class="st-v" id="pv5">-</div><div class="st-s">표준화 → RBF 커널 SVM</div><div class="st-s st-d" id="pv5s"></div></div></div>
+      <div class="flow">›</div>
+      <div class="stage"><div class="st-body"><div class="st-k"><b>6</b>판정</div><div class="st-v" id="pv6">-</div><div class="st-s">두 확률 중 큰 쪽</div><div class="st-s st-d" id="pv6s"></div></div></div>
     </div>
     <div class="kiosk-col-left">
       <div class="panel-box graph-panel">
@@ -1589,6 +1605,15 @@ section[data-screen="done"] {
           <span class="verdict-head-title">실시간 분류 판정</span>
           <span><span class="model-badge">선택 모델: <strong id="selName">없음</strong> <span class="inst-tag" id="instName"></span></span><button type="button" class="btn-sound" id="btnSound">소리 켬</button></span>
         </div>
+        <div class="look" id="look">
+          <figure><canvas id="lookA" width="62" height="65"></canvas><figcaption>정상으로 배운 모습</figcaption></figure>
+          <div class="look-arrow" id="arrowA">◀</div>
+          <figure class="now"><canvas id="lookN" width="62" height="65"></canvas><figcaption>지금 들어오는 2초</figcaption></figure>
+          <div class="look-arrow" id="arrowB">▶</div>
+          <figure><canvas id="lookB" width="62" height="65"></canvas><figcaption>자극으로 배운 모습</figcaption></figure>
+        </div>
+        <div class="look-empty" id="lookEmpty" hidden></div>
+        <div class="model-spec" id="modelSpec"></div>
         <div class="verdict-body">
           <div id="verdict" class="verdict-huge-display">모델을 고르세요</div>
         </div>
@@ -1843,6 +1868,7 @@ section[data-screen="done"] {
       <button type="button" class="btn-touch-secondary" id="btnTogglePres">발표 중 켜기/끄기</button>
       <button type="button" class="btn-touch-secondary" id="btnAdminCancel">진행 중인 체험 취소</button>
       <button type="button" class="btn-touch-secondary" id="btnAdminIdle">대기 화면으로</button>
+      <button type="button" class="btn-touch-secondary" onclick="location.href='/booth/admin'">모델 관리 창</button>
       <button type="button" class="btn-touch-danger" id="btnAdminDel">선택된 모델 삭제</button>
     </div>
   </div>
@@ -2144,19 +2170,56 @@ function pipe(d, sel) {
   const sig = d.signal_mv, fs = d.fs || 0;
   $("pv1").textContent = sig && sig.length ? sig[sig.length - 1].toFixed(2) + " mV" : "-";
   $("pv2").textContent = fs ? fmt(Math.round(fs)) + " 표본/초" : "-";
-  $("pv2s").textContent = "ADS1115 16비트 · 누적 " + fmt(d.samples || 0);
+  $("pv2s").textContent = "누적 " + fmt(d.samples || 0) + "표본";
   $("pv3").textContent = fs ? d.window_sec + "초 = " + fmt(Math.round(fs * d.window_sec)) + "표본" : "-";
   const sh = d.spec_shape;
-  $("pv4").textContent = sh ? sh[0] + "×" + sh[1] + " = " + fmt(sh[0] * sh[1]) + "칸" : "-";
+  $("pv4").textContent = sh ? sh[0] + "×" + sh[1] + "칸" : "-";
   drawMini($("pipeSpec"), d);
   if (sel) {
     const nw = sel.n_windows || {};
     $("pv5").textContent = sel.name || sel.school;
-    $("pv5s").textContent = "학습 창 " + d.labels.map(l => l + " " + (nw[l] || 0)).join(" · ");
+    $("pv5s").textContent = "학습 2초 창 " + d.labels.map(l => l + " " + (nw[l] || 0)).join(" · ");
   } else { $("pv5").textContent = "모델 없음"; $("pv5s").textContent = "모델을 고르세요"; }
   $("pv6").textContent = d.pred ? d.pred.label + " " + Math.round(100 * d.pred.proba) + "%" : "-";
-  $("pv6s").textContent = d.pred ? fmt(d.pred.n) + "번째 · 계산 " + d.pred.ms + " ms" : "0.5초마다";
-  document.querySelectorAll(".stage").forEach(s => s.classList.toggle("live", !!(d.pred && d.pred.label === d.labels[1])));
+  $("pv6s").textContent = d.pred ? fmt(d.pred.n) + "번째 · 계산 " + d.pred.ms + " ms" : "모델을 고르면 시작";
+  document.querySelector(".pipe").classList.toggle("live", !!(d.pred && d.pred.label === d.labels[1]));
+}
+
+/* ── 선택 모델이 배운 모습: 정상 평균 · 지금 2초 · 자극 평균을 같은 색 범위로 ── */
+function paint(c, z, lo, hi) {
+  const nf = z.length, nt = z[0].length, off = document.createElement("canvas"); off.width = nt; off.height = nf;
+  const og = off.getContext("2d"), img = og.createImageData(nt, nf);
+  for (let f = 0; f < nf; f++) for (let t = 0; t < nt; t++) {
+    const u = Math.max(0, Math.min(1, (z[f][t] - lo) / (hi - lo || 1))), q = Math.round(u * 255) * 3, o = ((nf - 1 - f) * nt + t) * 4;
+    img.data[o] = LUT[q]; img.data[o + 1] = LUT[q + 1]; img.data[o + 2] = LUT[q + 2]; img.data[o + 3] = 255;
+  }
+  og.putImageData(img, 0, 0);
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.clearRect(0, 0, c.width, c.height); g.drawImage(off, 0, 0, c.width, c.height);
+}
+function look(d, sel) {
+  const det = d.detail || {}, ms = det.mean_spec, now = det.now;
+  const ok = sel && ms && ms[d.labels[0]] && ms[d.labels[1]] && now;
+  $("look").hidden = !ok; $("lookEmpty").hidden = !!ok;
+  $("lookEmpty").textContent = !sel ? "모델을 고르면 그 모델이 배운 모습이 나와요" : "이 모델은 배운 모습 그림이 없어요";
+  if (sel) {
+    const nw = sel.n_windows || {}, made = new Date(sel.created * 1000);
+    const chips = [(made.getHours() + "").padStart(2, "0") + ":" + (made.getMinutes() + "").padStart(2, "0") + " 생성",
+      "악기 " + instOf(sel.school).name, "SVM (RBF 커널)", "학습 2초 창 " + d.labels.map(l => nw[l] || 0).join("·") + "개",
+      "교차검증 " + Math.round(100 * (sel.cv_acc == null ? 0.5 : sel.cv_acc)) + "%", "입력 " + (d.spec_shape || []).join("×") + "칸"];
+    const box = $("modelSpec"), key = chips.join("|");
+    if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = ""; chips.forEach(c => { const s = document.createElement("span"); s.textContent = c; box.append(s); }); }
+  } else { $("modelSpec").innerHTML = ""; $("modelSpec").dataset.key = ""; }
+  if (!ok) return;
+  const A = ms[d.labels[0]], B = ms[d.labels[1]], all = [];
+  [A, B, now].forEach(z => { for (let f = 1; f < z.length; f++) for (const v of z[f]) all.push(v); });
+  all.sort((a, b) => a - b);
+  const lo = all[Math.floor(all.length * 0.05)], hi = all[Math.floor(all.length * 0.995)];
+  paint($("lookA"), A, lo, hi); paint($("lookN"), now, lo, hi); paint($("lookB"), B, lo, hi);
+  const stim = d.pred && d.pred.label === d.labels[1], has = !!d.pred;
+  $("lookA").parentElement.className = has && !stim ? "win-normal" : "";
+  $("lookB").parentElement.className = has && stim ? "win-stim" : "";
+  $("arrowA").className = "look-arrow" + (has && !stim ? " on-normal" : "");
+  $("arrowB").className = "look-arrow" + (has && stim ? " on-stim" : "");
 }
 
 /* ── 그리기 ── */
@@ -2198,7 +2261,7 @@ function render(d) {
   const sel = d.models.find(m => m.id === d.selected);
   $("selName").textContent = sel ? (sel.name || sel.school) : "없음";
   $("instName").textContent = sel ? "· " + instOf(sel.school).name : "";
-  play(d, sel); pipe(d, sel);
+  play(d, sel); pipe(d, sel); look(d, sel);
   const v = $("verdict");
   v.textContent = d.pred ? d.pred.label : sel ? "판정 중" : "모델을 고르세요";
   v.className = "verdict-huge-display" + (d.pred ? (d.pred.label === d.labels[0] ? " is-normal" : " is-stim") : "");
