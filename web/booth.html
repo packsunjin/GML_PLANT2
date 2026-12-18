@@ -1466,7 +1466,9 @@ section[data-screen="done"] {
 .mc-pair figcaption { font-size: 13px; font-weight: 900; text-align: center; margin-top: 2px; }
 .cn { color: var(--bio-green-deep); } .cs { color: #dc2626; }
 #mcRecA, #mcRecB { width: 260px; height: 86px; border-radius: 8px; background: #f8fafc; display: block; }
-#mcSpecA, #mcSpecB { width: 92px; height: 86px; border-radius: 8px; display: block; background: #f1f5f9; }
+#mcProf { width: 320px; height: 86px; border-radius: 8px; background: #f8fafc; display: block; }
+#mcDiff { width: 96px; height: 86px; border-radius: 8px; display: block; background: #f1f5f9; border: 1px solid #e2e8f0; }
+.mc-pair figcaption { color: #475569; }
 .mc-facts { flex: 1; padding-left: 22px; border-left: 1px solid #e2e8f0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; align-content: center; }
 .mc-facts div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mc-facts span { display: block; font-size: 12.5px; font-weight: 800; color: #64748b; }
@@ -1547,10 +1549,10 @@ section[data-screen="done"] {
         </div>
       </div>
       <div class="mc-box">
-        <div class="mc-k">모델이 배운 모습 (스펙트로그램 평균)</div>
+        <div class="mc-k">모델이 배운 모습</div>
         <div class="mc-pair">
-          <figure><canvas id="mcSpecA" width="124" height="130"></canvas><figcaption class="cn">정상</figcaption></figure>
-          <figure><canvas id="mcSpecB" width="124" height="130"></canvas><figcaption class="cs">자극</figcaption></figure>
+          <figure><canvas id="mcProf" width="640" height="172"></canvas><figcaption>주파수별 세기 · <span class="cn">정상</span> / <span class="cs">자극</span></figcaption></figure>
+          <figure><canvas id="mcDiff" width="62" height="65"></canvas><figcaption><span class="cs">자극</span>−<span class="cn">정상</span> 차이</figcaption></figure>
         </div>
       </div>
       <div class="mc-facts" id="mcFacts"></div>
@@ -2161,6 +2163,37 @@ function heat(c, z, lo, hi) {
   og.putImageData(img, 0, 0);
   const g = ctx(c); g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, c.width, c.height);
 }
+// 주파수별 세기: 학습 평균 스펙트로그램을 시간으로 평균(줄 하나 = 주파수 하나). 0 Hz 는 기준선 차이라 따로 크게 튀므로 그래프에선 뺀다
+function profile(c, A, B, fmax) {
+  const g = ctx(c), W = c.width, H = c.height, pl = 16, pr = 16, pt = 14, pb = 36;
+  const row = z => z.map(r => r.reduce((s, x) => s + x, 0) / r.length);
+  const a = row(A), b = row(B), nf = a.length, all = [...a.slice(1), ...b.slice(1)];
+  const lo = Math.min(...all), hi = Math.max(...all);
+  const X = f => pl + (W - pl - pr) * f / (nf - 1), Y = v => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo || 1));
+  g.fillStyle = "rgba(220,38,38,.14)";      // 자극 쪽이 센 곳을 옅게 칠한다
+  for (let f = 1; f < nf - 1; f++) if (b[f] > a[f]) { g.beginPath(); g.moveTo(X(f), Y(a[f])); g.lineTo(X(f + 1), Y(a[f + 1])); g.lineTo(X(f + 1), Y(b[f + 1])); g.lineTo(X(f), Y(b[f])); g.fill(); }
+  const line = (v, col) => { g.beginPath(); for (let f = 1; f < nf; f++) f === 1 ? g.moveTo(X(f), Y(v[f])) : g.lineTo(X(f), Y(v[f])); g.strokeStyle = col; g.lineWidth = 4; g.stroke(); };
+  line(a, "#059669"); line(b, "#dc2626");
+  g.fillStyle = "#64748b"; g.font = "700 22px 'Noto Sans KR', sans-serif"; g.textAlign = "center";
+  [0, 20, 40, 60].forEach(hz => g.fillText(hz + (hz === 60 ? " Hz" : ""), X(hz / fmax * (nf - 1)), H - 8));
+}
+// 차이 지도: 자극 평균 − 정상 평균(dB). 빨강 = 자극 때 셈, 파랑 = 정상 때 셈
+function diff(c, A, B) {
+  const nf = A.length, nt = A[0].length, d = [];
+  for (let f = 1; f < nf; f++) for (let t = 0; t < nt; t++) d.push(Math.abs(B[f][t] - A[f][t]));
+  d.sort((x, y) => x - y);
+  const m = d[Math.floor(d.length * .98)] || 1;
+  const off = document.createElement("canvas"); off.width = nt; off.height = nf;
+  const og = off.getContext("2d"), img = og.createImageData(nt, nf);
+  for (let f = 0; f < nf; f++) for (let t = 0; t < nt; t++) {
+    const u = Math.max(-1, Math.min(1, (B[f][t] - A[f][t]) / m)), o = ((nf - 1 - f) * nt + t) * 4;
+    const w = 1 - Math.abs(u);
+    img.data[o] = u > 0 ? 255 : Math.round(255 * w + 37 * (1 - w)); img.data[o + 1] = Math.round(255 * w + (u > 0 ? 38 : 99) * (1 - w));
+    img.data[o + 2] = u > 0 ? Math.round(255 * w + 38 * (1 - w)) : 255; img.data[o + 3] = 255;
+  }
+  og.putImageData(img, 0, 0);
+  const g = ctx(c); g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, c.width, c.height);
+}
 let mcKey = "";
 function pipe(d, sel) {
   $("mcard").classList.toggle("none", !sel);
@@ -2182,12 +2215,8 @@ function pipe(d, sel) {
   if (A) wave($("mcRecA"), A, "#059669", lo, hi); else ctx($("mcRecA"));
   if (B) wave($("mcRecB"), B, "#dc2626", lo, hi); else ctx($("mcRecB"));
   const ms = det.mean_spec || {}, SA = ms[L[0]], SB = ms[L[1]];
-  if (SA && SB) {
-    const v = []; [SA, SB].forEach(z => { for (let f = 1; f < z.length; f++) for (const x of z[f]) v.push(x); });
-    v.sort((a, b) => a - b);
-    const l2 = v[Math.floor(v.length * .05)], h2 = v[Math.floor(v.length * .995)];
-    heat($("mcSpecA"), SA, l2, h2); heat($("mcSpecB"), SB, l2, h2);
-  } else { ctx($("mcSpecA")); ctx($("mcSpecB")); }
+  if (SA && SB) { profile($("mcProf"), SA, SB, (sel.spec && sel.spec.fmax) || 62.5); diff($("mcDiff"), SA, SB); }
+  else { const g = ctx($("mcProf")); g.fillStyle = "#94a3b8"; g.font = "800 26px 'Noto Sans KR', sans-serif"; g.textAlign = "center"; g.fillText("이 모델은 그림 정보가 없어요", 320, 96); ctx($("mcDiff")); }
 }
 
 /* ── 그리기 ── */
