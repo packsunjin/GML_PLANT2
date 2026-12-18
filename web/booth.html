@@ -1424,6 +1424,9 @@ section[data-screen="done"] {
 .status-indicator-dot.off { background: #dc2626; }
 .k-key.on { background: var(--bio-green); color: #ffffff; }
 .btn-select-model:disabled { background: #cbd5e1; color: #475569; cursor: default; }
+.schools-box { margin-bottom: 12px; }
+.school-row { display: grid; grid-template-columns: 0.7fr 2.6fr 1fr 1.6fr; align-items: center; padding: 10px 16px; font-size: 20px; font-weight: 800; border-bottom: 1px solid #f1f5f9; }
+.school-row .money { color: var(--bio-green-deep); font-variant-numeric: tabular-nums; }
 .rank { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; font-weight: 900; }
 .rank.r1 { background: #facc15; } .rank.r2 { background: #cbd5e1; } .rank.r3 { background: #d97706; color: #fff; }
 .model-row-item .money { font-weight: 900; color: var(--bio-green-deep); font-variant-numeric: tabular-nums; }
@@ -1567,14 +1570,15 @@ section[data-screen="done"] {
         <div class="panel-head models-head">
           <span class="panel-title">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-            학교 모델 순위
+            학교 순위
           </span>
-          <span class="models-count-tag">번 돈 순</span>
+          <span class="models-count-tag">학교별 번 돈 합</span>
         </div>
+        <div id="schools" class="schools-box"></div>
         <div class="models-table-wrap">
           <div class="models-header-row">
             <span>순위</span>
-            <span>학교 이름</span>
+            <span>모델</span>
             <span>번 돈</span>
             <span>1초에</span>
             <span>선택</span>
@@ -1686,7 +1690,7 @@ section[data-screen="done"] {
   <div class="modal-touch-card">
     <div class="step-badge">3단계 / 3단계</div>
     <div class="school school-target-label"></div>
-    <h2 class="step-main-title">잎에 손을 올린 상태로 <span class="recSec">8</span>초 기록합니다</h2>
+    <h2 class="step-main-title">잎을 잡은 상태로 <span class="recSec">8</span>초 기록합니다</h2>
     <div class="diagram-visual-box">
       <svg viewBox="0 0 360 180" class="guide-svg">
         <rect x="20" y="10" width="320" height="160" rx="18" fill="#fff1f2"></rect>
@@ -1744,7 +1748,7 @@ section[data-screen="done"] {
         </div>
       </div>
     </div>
-    <div class="rec-footer-instruction stim-instruction">잎에 손을 올린 상태를 끝날 때까지 유지해 주세요</div>
+    <div class="rec-footer-instruction stim-instruction">끝날 때까지 잎을 잡고 있어 주세요</div>
   </div>
 </section>
 
@@ -2053,17 +2057,17 @@ function render(d) {
     sec.querySelectorAll(".specC").forEach(c => drawSpec(c, d));
   }
   if (scr === "done" && d.new_model) {
-    $("resSchool").textContent = d.new_model.school;
+    $("resSchool").textContent = d.new_model.name || d.new_model.school;
     const m = d.models.find(x => x.id === d.new_model.id);
     $("resRate").textContent = m ? "1초에 " + won(m.rate) + "씩 법니다" : "";
-    const rk = d.models.findIndex(x => x.id === d.new_model.id);
-    $("resRank").textContent = rk >= 0 ? "지금 " + (rk + 1) + "위 / " + d.models.length + "개" : "";
+    const sk = (d.schools || []).findIndex(x => x.school === d.new_model.school);
+    $("resRank").textContent = sk >= 0 ? "학교 순위 " + (sk + 1) + "위 / " + d.schools.length + "개 학교" : "";
   }
   if (scr !== "main") return;
 
   drawSignal($("sig"), d); drawSpec($("spec"), d);
   const sel = d.models.find(m => m.id === d.selected);
-  $("selName").textContent = sel ? sel.school : "없음";
+  $("selName").textContent = sel ? (sel.name || sel.school) : "없음";
   const v = $("verdict");
   v.textContent = d.pred ? d.pred.label : sel ? "판정 중" : "모델을 고르세요";
   v.className = "verdict-huge-display" + (d.pred ? (d.pred.label === d.labels[0] ? " is-normal" : " is-stim") : "");
@@ -2073,6 +2077,16 @@ function render(d) {
     $(id + "V").textContent = d.pred ? Math.round(100 * p) + "%" : "-";
   });
 
+  const sb = $("schools"), sl = d.schools || [];
+  sb.innerHTML = "";
+  sl.slice(0, 5).forEach((s, i) => {
+    const row = document.createElement("div"); row.className = "school-row";
+    const rk = document.createElement("span"); rk.className = "rank r" + (i + 1); rk.textContent = i + 1;
+    const n = document.createElement("span"); n.className = "sname"; n.textContent = s.school;
+    const c = document.createElement("span"); c.textContent = s.count + "명";
+    const mo = document.createElement("span"); mo.className = "money"; mo.textContent = won(s.money);
+    row.append(rk, n, c, mo); sb.append(row);
+  });
   const box = $("models"), key = d.models.map(m => m.id).join() + "|" + d.selected;
   if (box.dataset.key !== key) {
     box.dataset.key = key; box.innerHTML = "";
@@ -2082,7 +2096,7 @@ function render(d) {
       const rk = document.createElement("span"); rk.className = "rank r" + (i + 1); rk.textContent = i + 1;
       row.className = "model-row-item" + (m.id === d.selected ? " is-selected" : "");
       row.dataset.id = m.id;
-      const name = document.createElement("span"); name.textContent = m.school;
+      const name = document.createElement("span"); name.textContent = m.name || m.school;
       const money = document.createElement("span"); money.className = "money";
       const rate = document.createElement("span"); rate.textContent = won(m.rate);
       const b = document.createElement("button");
