@@ -695,6 +695,10 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
     def booth_page():
         return _booth_page("booth.html")
 
+    @app.route("/booth/admin")
+    def booth_admin_page():
+        return _booth_page("booth_admin.html")
+
     @app.route("/farm")
     def farm_page():
         return _booth_page("farm.html")
@@ -726,11 +730,11 @@ def run_web(model_path, sim_csv=None, sim_state="정상", host="0.0.0.0", port=5
             ok, err = b.cancel()
         elif action == "select":
             ok, err = b.select(body.get("id"))
-        elif action == "delete":
-            # 모델 지우기만 관리자 로그인을 요구한다(관람객이 남의 모델을 지우지 못하게).
+        elif action in ("delete", "rename"):
+            # 모델 지우기·이름 바꾸기만 관리자 로그인을 요구한다(관람객이 남의 모델을 건드리지 못하게).
             if _admin_load().get("hash") and not _is_admin():
                 return jsonify({"ok": False, "error": "관리자 로그인이 필요합니다", "need_auth": True}), 401
-            ok, err = b.delete(body.get("id"))
+            ok, err = b.delete(body.get("id")) if action == "delete" else b.rename(body.get("id"), body.get("school"))
         else:
             return jsonify({"ok": False, "error": "모르는 동작"}), 404
         d = _booth_status()

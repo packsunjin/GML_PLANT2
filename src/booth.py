@@ -231,6 +231,19 @@ class Booth:
                 self.phase, self.school, self.new_id = "main", None, None
         return True, None
 
+    def rename(self, mid, school):
+        """관리자 창에서 학교 이름을 고친다(파일도 다시 저장)."""
+        school = (school or "").strip()[:30]
+        if not school:
+            return False, "학교 이름을 넣어 주세요"
+        with self.lock:
+            if mid not in self.models:
+                return False, "없는 모델입니다"
+            b = self.models[mid]
+            b["meta"]["school"] = school
+        self._save(b)
+        return True, None
+
     def delete(self, mid):
         with self.lock:
             if mid not in self.models:
@@ -297,6 +310,14 @@ class Booth:
                 for li, label in enumerate(LABELS):
                     for _, x in self._windows(segs[label]):
                         X.append(x); y.append(li)
+                # 화면 '선택한 모델' 칸의 그림: 기록한 8초 원신호(25 Hz 평균, 자기 중앙값을 뺀 mV)
+                rec_mv = {}
+                for label in LABELS:
+                    v = self._slice(segs[label]["start"], segs[label]["end"])
+                    if v is not None:
+                        blk = max(1, int(self.fs / 25))
+                        v = v[:len(v) // blk * blk].reshape(-1, blk).mean(axis=1)
+                        rec_mv[label] = np.round((v - np.median(v)) * 1000.0, 3).tolist()
             if len(set(y)) < 2:
                 raise RuntimeError("기록에서 창을 만들지 못했습니다")
             X, y = np.asarray(X), np.asarray(y)
@@ -307,6 +328,10 @@ class Booth:
             meta = {"id": mid_, "school": school, "created": now, "algo": "SVM",
                     "cv_acc": acc, "rate": money_rate(acc),
                     "n_windows": {LABELS[li]: int(np.sum(y == li)) for li in range(len(LABELS))},
+                    # 화면의 '이렇게 배웠어요' 그림: 라벨마다 학습 창 스펙트로그램의 평균(dB)
+                    "rec_mv": rec_mv,
+                    "mean_spec": {LABELS[li]: np.round(X[y == li].mean(axis=0).reshape(self._shape), 1).tolist()
+                                  for li in range(len(LABELS)) if np.any(y == li)},
                     "rec_sec": REC_SEC, "window_sec": WIN_SEC,
                     "spec": {"nperseg": SPEC_NPERSEG, "hop": SPEC_HOP, "fmax": SPEC_FMAX, "shape": list(self._shape)}}
             bundle = {"meta": meta, "model": model}
@@ -350,7 +375,7 @@ class Booth:
             now = time.time()
             models = []
             for b in self.models.values():
-                m = dict(b["meta"])
+                m = {k: v for k, v in b["meta"].items() if k not in ("mean_spec", "rec_mv")}   # 그림은 선택 모델만 따로 보낸다
                 m["rate"] = money_rate(m.get("cv_acc", m.get("balanced", 0.5)))   # 11-12 전 모델은 앞·뒤 절반 평가값
                 m["money"] = int(m["rate"] * max(0.0, now - m["created"]))
                 models.append(m)
@@ -375,12 +400,14 @@ class Booth:
                 spec = {"db": np.round(db, 1).tolist(), "fmax": SPEC_FMAX, "df": round(float(f[1] - f[0]), 4),
                         "sec": round(m / fs, 2), "view_sec": PLOT_SEC, "model_sec": WIN_SEC}
             new = next((m for m in models if m["id"] == self.new_id), None)
+            sb = self.models.get(self.selected)
+            detail = {"mean_spec": sb["meta"].get("mean_spec"), "rec_mv": sb["meta"].get("rec_mv")} if sb else None
             return {"ok": True, "phase": self.phase, "school": self.school, "recording": rec, "error": self.error,
                     "new_model": new,
                     "models": models, "schools": schools, "selected": self.selected, "pred": self.pred, "labels": list(LABELS),
                     "signal_mv": np.round(sig, 3).tolist(), "signal_hz": round(fs / blk, 3), "plot_sec": PLOT_SEC,
                     "spec": spec, "rec_sec": REC_SEC, "window_sec": WIN_SEC,
-                    "fs": fs, "samples": self.count, "spec_shape": list(self._shape) if self._shape else None}
+                    "fs": fs, "samples": self.count, "detail": detail, "spec_shape": list(self._shape) if self._shape else None}
 
 
 class FarmPump:

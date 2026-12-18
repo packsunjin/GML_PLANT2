@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>부스 모델 관리</title>
+</head>
+<body>
+<h1>부스 모델 관리</h1>
+<p><a href="/booth">체험 화면으로</a></p>
+
+<div id="login" hidden>
+  <p>관리자 비밀번호
+    <input type="password" id="pw">
+    <button id="btnLogin">로그인</button>
+  </p>
+</div>
+
+<p id="msg"></p>
+
+<div id="main" hidden>
+  <p>
+    모델 <b id="nModels">0</b>개 · 학교 <b id="nSchools">0</b>개 · 지금 선택: <b id="sel">없음</b>
+    <button id="btnNone">선택 해제</button>
+    <button id="btnLogout">로그아웃</button>
+  </p>
+
+  <h2>학교 순위</h2>
+  <table border="1" cellpadding="4">
+    <thead><tr><th>순위</th><th>학교</th><th>모델 수</th><th>번 돈</th><th>1초에</th></tr></thead>
+    <tbody id="schools"></tbody>
+  </table>
+
+  <h2>모델</h2>
+  <table border="1" cellpadding="4">
+    <thead><tr><th>순위</th><th>이름</th><th>만든 시각</th><th>교차검증 정확도</th><th>학습 창(정상·자극)</th><th>번 돈</th><th>1초에</th><th></th></tr></thead>
+    <tbody id="models"></tbody>
+  </table>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const won = n => n.toLocaleString("ko-KR") + "원";
+const msg = t => { $("msg").textContent = t || ""; };
+async function api(url, body) {
+  const r = await fetch(url, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return r.json();
+}
+async function act(action, body) {
+  const d = await api("/api/booth/" + action, body);
+  if (d.need_auth) { await auth(); }
+  msg(d.ok ? "" : d.error);
+  render(d);
+}
+function cell(tr, text) { const td = document.createElement("td"); td.textContent = text; tr.append(td); return td; }
+function render(d) {
+  if (!d || !d.models) return;
+  $("nModels").textContent = d.models.length;
+  $("nSchools").textContent = (d.schools || []).length;
+  const sel = d.models.find(m => m.id === d.selected);
+  $("sel").textContent = sel ? sel.name : "없음";
+
+  $("schools").innerHTML = "";
+  (d.schools || []).forEach((s, i) => {
+    const tr = document.createElement("tr");
+    cell(tr, i + 1); cell(tr, s.school); cell(tr, s.count); cell(tr, won(s.money)); cell(tr, won(s.rate));
+    $("schools").append(tr);
+  });
+
+  $("models").innerHTML = "";
+  d.models.forEach((m, i) => {
+    const tr = document.createElement("tr");
+    cell(tr, i + 1);
+    cell(tr, m.name + (m.id === d.selected ? " (선택됨)" : ""));
+    cell(tr, new Date(m.created * 1000).toLocaleString("ko-KR"));
+    cell(tr, m.cv_acc == null ? "-" : Math.round(m.cv_acc * 100) + "%");
+    const nw = m.n_windows || {};
+    cell(tr, d.labels.map(l => nw[l] || 0).join(" · "));
+    cell(tr, won(m.money)); cell(tr, won(m.rate));
+    const td = cell(tr, "");
+    const b1 = document.createElement("button"); b1.textContent = "선택";
+    b1.onclick = () => act("select", {id: m.id});
+    const b2 = document.createElement("button"); b2.textContent = "학교 이름 바꾸기";
+    b2.onclick = () => { const s = prompt("새 학교 이름", m.school); if (s) act("rename", {id: m.id, school: s}); };
+    const b3 = document.createElement("button"); b3.textContent = "지우기";
+    b3.onclick = () => { if (confirm("'" + m.name + "' 모델을 지울까요? 되돌릴 수 없습니다.")) act("delete", {id: m.id}); };
+    td.append(b1, " ", b2, " ", b3);
+    $("models").append(tr);
+  });
+}
+async function auth() {
+  const a = await api("/api/auth");
+  const ok = a.authed || !a.configured;
+  $("login").hidden = ok; $("main").hidden = !ok;
+  return ok;
+}
+$("btnLogin").onclick = async () => {
+  const d = await api("/api/auth/login", {password: $("pw").value});
+  msg(d.ok ? "" : d.error);
+  if (await auth()) refresh();
+};
+$("btnLogout").onclick = async () => { await api("/api/auth/logout", {}); auth(); };
+$("btnNone").onclick = () => act("select", {id: null});
+async function refresh() { if (!$("main").hidden) render(await api("/api/booth")); }
+auth().then(refresh);
+setInterval(refresh, 5000);
+}
+</script>
+</body>
+</html>
