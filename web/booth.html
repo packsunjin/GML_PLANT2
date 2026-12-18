@@ -1452,39 +1452,30 @@ section[data-screen="done"] {
 .verdict-huge-display.hit { animation: hit .25s ease-out; }
 @keyframes hit { from { transform: scale(1.15); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .note-fly, .verdict-huge-display.hit { animation: none; opacity: 0; } }
-/* 선택 모델이 배운 모습 */
-.look { display: grid; grid-template-columns: 1fr 34px 1fr 34px 1fr; align-items: center; gap: 4px; margin: 12px 0 6px; }
-.look figure { margin: 0; text-align: center; }
-.look canvas { width: 100%; height: 120px; border-radius: 10px; border: 4px solid transparent; display: block; }
-.look figcaption { font-size: 14px; font-weight: 800; color: #475569; margin-top: 4px; }
-.look .now canvas { border-color: #0f172a; }
-.look figure.win-normal canvas { border-color: #10b981; } .look figure.win-stim canvas { border-color: #ef4444; }
-.look-arrow { text-align: center; font-size: 26px; font-weight: 900; color: #cbd5e1; }
-.look-arrow.on-normal { color: #10b981; } .look-arrow.on-stim { color: #ef4444; }
-.look-empty { padding: 20px 0; text-align: center; font-size: 16px; font-weight: 800; color: #94a3b8; }
-.model-spec { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-.model-spec span { font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: #334155; }
-.verdict-huge-display { font-size: 50px; }
-.btn-hero-sparkle { height: 84px; }
-.verdict-body { padding: 2px 0; }
-.probs-bar-container { gap: 4px; padding-top: 6px; }
-.look canvas { height: 92px; }
-.look { margin: 8px 0 4px; }
-.kiosk-col-right { gap: 14px; }
-.models-panel { min-height: 250px; }
-/* 처리 과정 띠 */
-.kiosk-container { grid-template-rows: 148px minmax(0, 1fr); row-gap: 18px; }
-.pipe { grid-column: 1 / -1; display: flex; align-items: stretch; padding: 12px; border-radius: 20px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 6px 18px rgba(15, 23, 42, .06); }
-.stage { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: #f8fafc; border: 1px solid #e2e8f0; }
-.st-body { min-width: 0; }
-.st-k { font-size: 14px; font-weight: 800; color: #475569; white-space: nowrap; }
-.st-k b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: var(--bio-green); color: #fff; font-size: 12px; }
-.st-v { font-size: 25px; font-weight: 900; line-height: 1.2; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.st-s { font-size: 13px; line-height: 1.35; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.st-d { color: var(--bio-green-deep); font-weight: 700; }
-#pipeSpec { width: 46px; height: 92px; border-radius: 6px; flex: none; }
-.flow { flex: none; width: 22px; align-self: center; text-align: center; font-size: 28px; font-weight: 900; color: #94a3b8; }
-.pipe.live .stage { border-color: #f59e0b; background: #fffbeb; }
+/* 선택한 모델 상세 */
+.kiosk-container { grid-template-rows: 150px minmax(0, 1fr); row-gap: 18px; }
+.pipe { grid-column: 1 / -1; display: flex; align-items: stretch; gap: 22px; padding: 12px 20px; border-radius: 20px; background: #fff; border: 1px solid #e2e8f0; box-shadow: 0 6px 18px rgba(15, 23, 42, .05); }
+.pipe > * { min-width: 0; }
+.mc-k { font-size: 14px; font-weight: 800; color: #64748b; margin-bottom: 6px; white-space: nowrap; }
+.mc-id { flex: 0 0 250px; display: flex; flex-direction: column; justify-content: center; }
+.mc-name { font-size: 38px; font-weight: 900; color: #0f172a; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-sub { margin-top: 6px; font-size: 16px; font-weight: 800; color: var(--bio-green-deep); }
+.mc-box { flex: none; padding-left: 22px; border-left: 1px solid #e2e8f0; }
+.mc-pair { display: flex; gap: 10px; }
+.mc-pair figure { margin: 0; }
+.mc-pair figcaption { font-size: 13px; font-weight: 900; text-align: center; margin-top: 2px; }
+.cn { color: var(--bio-green-deep); } .cs { color: #dc2626; }
+#mcRecA, #mcRecB { width: 260px; height: 86px; border-radius: 8px; background: #f8fafc; display: block; }
+#mcSpecA, #mcSpecB { width: 92px; height: 86px; border-radius: 8px; display: block; background: #f1f5f9; }
+.mc-facts { flex: 1; padding-left: 22px; border-left: 1px solid #e2e8f0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; align-content: center; }
+.mc-facts div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-facts span { display: block; font-size: 12.5px; font-weight: 800; color: #64748b; }
+.mc-facts b { font-size: 20px; font-weight: 900; color: #0f172a; font-variant-numeric: tabular-nums; }
+.mc-empty { display: none; flex: 1; align-self: center; font-size: 24px; font-weight: 900; color: #94a3b8; }
+.pipe.none > :not(.mc-empty):not(.mc-id) { visibility: hidden; }
+.pipe.none .mc-empty { display: block; position: absolute; }
+.pipe { position: relative; }
+.pipe.none .mc-empty { left: 300px; top: 50%; transform: translateY(-50%); }
 </style>
 </head>
 <body data-active="idle">
@@ -1542,18 +1533,28 @@ section[data-screen="done"] {
 <!-- 2. 메인 -->
 <section data-screen="main">
   <div class="kiosk-container">
-    <div class="pipe">
-      <div class="stage"><div class="st-body"><div class="st-k"><b>1</b>줄기 전극</div><div class="st-v" id="pv1">-</div><div class="st-s">은선 2가닥 · 간격 1 cm</div><div class="st-s st-d" id="pv1s">위−아래 전압 차(차동)</div></div></div>
-      <div class="flow">›</div>
-      <div class="stage"><div class="st-body"><div class="st-k"><b>2</b>ADC 변환</div><div class="st-v" id="pv2">-</div><div class="st-s">ADS1115 16비트 · 1칸 62.5 µV</div><div class="st-s st-d" id="pv2s"></div></div></div>
-      <div class="flow">›</div>
-      <div class="stage"><div class="st-body"><div class="st-k"><b>3</b>2초 창</div><div class="st-v" id="pv3">-</div><div class="st-s">앞 20초 중앙값 빼기</div><div class="st-s st-d" id="pv3s">0.5초마다 새 창</div></div></div>
-      <div class="flow">›</div>
-      <div class="stage"><canvas id="pipeSpec" width="62" height="65"></canvas><div class="st-body"><div class="st-k"><b>4</b>스펙트로그램</div><div class="st-v" id="pv4">-</div><div class="st-s">STFT 256표본 창 · 8표본 이동</div><div class="st-s st-d" id="pv4s">0–62.5 Hz 세기(dB)</div></div></div>
-      <div class="flow">›</div>
-      <div class="stage"><div class="st-body"><div class="st-k"><b>5</b>SVM 분류</div><div class="st-v" id="pv5">-</div><div class="st-s">표준화 → RBF 커널 SVM</div><div class="st-s st-d" id="pv5s"></div></div></div>
-      <div class="flow">›</div>
-      <div class="stage"><div class="st-body"><div class="st-k"><b>6</b>판정</div><div class="st-v" id="pv6">-</div><div class="st-s">두 확률 중 큰 쪽</div><div class="st-s st-d" id="pv6s"></div></div></div>
+    <div class="pipe" id="mcard">
+      <div class="mc-id">
+        <div class="mc-k">선택한 모델</div>
+        <div class="mc-name" id="mcName">-</div>
+        <div class="mc-sub" id="mcSub"></div>
+      </div>
+      <div class="mc-box">
+        <div class="mc-k">우리가 기록한 신호 (각 8초)</div>
+        <div class="mc-pair">
+          <figure><canvas id="mcRecA" width="300" height="80"></canvas><figcaption class="cn">정상</figcaption></figure>
+          <figure><canvas id="mcRecB" width="300" height="80"></canvas><figcaption class="cs">자극 (잎 잡기)</figcaption></figure>
+        </div>
+      </div>
+      <div class="mc-box">
+        <div class="mc-k">모델이 배운 모습 (스펙트로그램 평균)</div>
+        <div class="mc-pair">
+          <figure><canvas id="mcSpecA" width="124" height="130"></canvas><figcaption class="cn">정상</figcaption></figure>
+          <figure><canvas id="mcSpecB" width="124" height="130"></canvas><figcaption class="cs">자극</figcaption></figure>
+        </div>
+      </div>
+      <div class="mc-facts" id="mcFacts"></div>
+      <div class="mc-empty" id="mcEmpty">모델을 고르면 그 모델이 여기 나와요</div>
     </div>
     <div class="kiosk-col-left">
       <div class="panel-box graph-panel">
@@ -1605,15 +1606,6 @@ section[data-screen="done"] {
           <span class="verdict-head-title">실시간 분류 판정</span>
           <span><span class="model-badge">선택 모델: <strong id="selName">없음</strong> <span class="inst-tag" id="instName"></span></span><button type="button" class="btn-sound" id="btnSound">소리 켬</button></span>
         </div>
-        <div class="look" id="look">
-          <figure><canvas id="lookA" width="62" height="65"></canvas><figcaption>정상으로 배운 모습</figcaption></figure>
-          <div class="look-arrow" id="arrowA">◀</div>
-          <figure class="now"><canvas id="lookN" width="62" height="65"></canvas><figcaption>지금 들어오는 2초</figcaption></figure>
-          <div class="look-arrow" id="arrowB">▶</div>
-          <figure><canvas id="lookB" width="62" height="65"></canvas><figcaption>자극으로 배운 모습</figcaption></figure>
-        </div>
-        <div class="look-empty" id="lookEmpty" hidden></div>
-        <div class="model-spec" id="modelSpec"></div>
         <div class="verdict-body">
           <div id="verdict" class="verdict-huge-display">모델을 고르세요</div>
         </div>
@@ -2149,44 +2141,17 @@ function play(d, sel) {
 function fanfare(school) { const inst = instOf(school); [0, 4, 7, 12].forEach((s, i) => tone(inst, s, i * 0.12, 0.2)); }
 $("btnSound").onclick = () => { unlock(); soundOn = !soundOn; $("btnSound").classList.toggle("off", !soundOn); $("btnSound").textContent = soundOn ? "소리 켬" : "소리 끔"; };
 
-/* ── 처리 과정 띠: 서버가 준 값만 쓴다 ── */
+/* ── 선택한 모델 상세: 서버가 준 값만 쓴다(기록한 8초 파형·학습 평균 스펙트로그램·학습 수치) ── */
 const fmt = n => n.toLocaleString("ko-KR");
-function drawMini(c, d) {
-  if (!d.spec) return;
-  const z = d.spec.db, nf = z.length, nt = z[0].length, k0 = Math.max(0, nt - Math.round(nt * d.spec.model_sec / d.spec.sec)), w = nt - k0, all = [];
-  for (let f = 1; f < nf; f++) for (let t = k0; t < nt; t++) all.push(z[f][t]);
-  all.sort((a, b) => a - b);
-  const lo = all[Math.floor(all.length * 0.05)] || 0, hi = all[Math.floor(all.length * 0.995)] || 1;
-  const off = document.createElement("canvas"); off.width = w; off.height = nf;
-  const og = off.getContext("2d"), img = og.createImageData(w, nf);
-  for (let f = 0; f < nf; f++) for (let t = 0; t < w; t++) {
-    const u = Math.max(0, Math.min(1, (z[f][k0 + t] - lo) / (hi - lo || 1))), q = Math.round(u * 255) * 3, o = ((nf - 1 - f) * w + t) * 4;
-    img.data[o] = LUT[q]; img.data[o + 1] = LUT[q + 1]; img.data[o + 2] = LUT[q + 2]; img.data[o + 3] = 255;
-  }
-  og.putImageData(img, 0, 0);
-  const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, c.width, c.height);
+function ctx(c) { const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height); return g; }
+function wave(c, v, col, lo, hi) {
+  const g = ctx(c), W = c.width, H = c.height; if (!v || v.length < 2) return;
+  g.strokeStyle = "#e2e8f0"; g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+  const X = i => 4 + (W - 8) * i / (v.length - 1), Y = x => H - 6 - (H - 12) * (x - lo) / (hi - lo || 1);
+  g.beginPath(); v.forEach((x, i) => i ? g.lineTo(X(i), Y(x)) : g.moveTo(X(0), Y(x)));
+  g.strokeStyle = col; g.lineWidth = 2; g.stroke();
 }
-function pipe(d, sel) {
-  const sig = d.signal_mv, fs = d.fs || 0;
-  $("pv1").textContent = sig && sig.length ? sig[sig.length - 1].toFixed(2) + " mV" : "-";
-  $("pv2").textContent = fs ? fmt(Math.round(fs)) + " 표본/초" : "-";
-  $("pv2s").textContent = "누적 " + fmt(d.samples || 0) + "표본";
-  $("pv3").textContent = fs ? d.window_sec + "초 = " + fmt(Math.round(fs * d.window_sec)) + "표본" : "-";
-  const sh = d.spec_shape;
-  $("pv4").textContent = sh ? sh[0] + "×" + sh[1] + "칸" : "-";
-  drawMini($("pipeSpec"), d);
-  if (sel) {
-    const nw = sel.n_windows || {};
-    $("pv5").textContent = sel.name || sel.school;
-    $("pv5s").textContent = "학습 2초 창 " + d.labels.map(l => l + " " + (nw[l] || 0)).join(" · ");
-  } else { $("pv5").textContent = "모델 없음"; $("pv5s").textContent = "모델을 고르세요"; }
-  $("pv6").textContent = d.pred ? d.pred.label + " " + Math.round(100 * d.pred.proba) + "%" : "-";
-  $("pv6s").textContent = d.pred ? fmt(d.pred.n) + "번째 · 계산 " + d.pred.ms + " ms" : "모델을 고르면 시작";
-  document.querySelector(".pipe").classList.toggle("live", !!(d.pred && d.pred.label === d.labels[1]));
-}
-
-/* ── 선택 모델이 배운 모습: 정상 평균 · 지금 2초 · 자극 평균을 같은 색 범위로 ── */
-function paint(c, z, lo, hi) {
+function heat(c, z, lo, hi) {
   const nf = z.length, nt = z[0].length, off = document.createElement("canvas"); off.width = nt; off.height = nf;
   const og = off.getContext("2d"), img = og.createImageData(nt, nf);
   for (let f = 0; f < nf; f++) for (let t = 0; t < nt; t++) {
@@ -2194,32 +2159,35 @@ function paint(c, z, lo, hi) {
     img.data[o] = LUT[q]; img.data[o + 1] = LUT[q + 1]; img.data[o + 2] = LUT[q + 2]; img.data[o + 3] = 255;
   }
   og.putImageData(img, 0, 0);
-  const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.clearRect(0, 0, c.width, c.height); g.drawImage(off, 0, 0, c.width, c.height);
+  const g = ctx(c); g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, c.width, c.height);
 }
-function look(d, sel) {
-  const det = d.detail || {}, ms = det.mean_spec, now = det.now;
-  const ok = sel && ms && ms[d.labels[0]] && ms[d.labels[1]] && now;
-  $("look").hidden = !ok; $("lookEmpty").hidden = !!ok;
-  $("lookEmpty").textContent = !sel ? "모델을 고르면 그 모델이 배운 모습이 나와요" : "이 모델은 배운 모습 그림이 없어요";
-  if (sel) {
-    const nw = sel.n_windows || {}, made = new Date(sel.created * 1000);
-    const chips = [(made.getHours() + "").padStart(2, "0") + ":" + (made.getMinutes() + "").padStart(2, "0") + " 생성",
-      "악기 " + instOf(sel.school).name, "SVM (RBF 커널)", "학습 2초 창 " + d.labels.map(l => nw[l] || 0).join("·") + "개",
-      "교차검증 " + Math.round(100 * (sel.cv_acc == null ? 0.5 : sel.cv_acc)) + "%", "입력 " + (d.spec_shape || []).join("×") + "칸"];
-    const box = $("modelSpec"), key = chips.join("|");
-    if (box.dataset.key !== key) { box.dataset.key = key; box.innerHTML = ""; chips.forEach(c => { const s = document.createElement("span"); s.textContent = c; box.append(s); }); }
-  } else { $("modelSpec").innerHTML = ""; $("modelSpec").dataset.key = ""; }
-  if (!ok) return;
-  const A = ms[d.labels[0]], B = ms[d.labels[1]], all = [];
-  [A, B, now].forEach(z => { for (let f = 1; f < z.length; f++) for (const v of z[f]) all.push(v); });
-  all.sort((a, b) => a - b);
-  const lo = all[Math.floor(all.length * 0.05)], hi = all[Math.floor(all.length * 0.995)];
-  paint($("lookA"), A, lo, hi); paint($("lookN"), now, lo, hi); paint($("lookB"), B, lo, hi);
-  const stim = d.pred && d.pred.label === d.labels[1], has = !!d.pred;
-  $("lookA").parentElement.className = has && !stim ? "win-normal" : "";
-  $("lookB").parentElement.className = has && stim ? "win-stim" : "";
-  $("arrowA").className = "look-arrow" + (has && !stim ? " on-normal" : "");
-  $("arrowB").className = "look-arrow" + (has && stim ? " on-stim" : "");
+let mcKey = "";
+function pipe(d, sel) {
+  $("mcard").classList.toggle("none", !sel);
+  if (!sel) { $("mcName").textContent = "없음"; $("mcSub").textContent = ""; mcKey = ""; return; }
+  const det = d.detail || {}, key = sel.id + "|" + (sel.name || "");
+  $("mcName").textContent = sel.name || sel.school;
+  const made = new Date(sel.created * 1000), hh = (made.getHours() + "").padStart(2, "0"), mm = (made.getMinutes() + "").padStart(2, "0");
+  $("mcSub").textContent = hh + ":" + mm + " 탄생 · 악기 " + instOf(sel.school).name;
+  const nw = sel.n_windows || {}, L = d.labels;
+  const facts = [["알고리즘", "SVM (RBF)"], ["학습한 조각", (nw[L[0]] || 0) + " + " + (nw[L[1]] || 0) + "장"],
+    ["조각 하나", (sel.window_sec || 2) + "초 · " + ((sel.spec && sel.spec.shape) || d.spec_shape || []).join("×") + "칸"],
+    ["교차검증 정확도", Math.round(100 * (sel.cv_acc == null ? 0.5 : sel.cv_acc)) + "%"],
+    ["지금까지 번 돈", won(sel.money)], ["1초에", won(sel.rate)]];
+  $("mcFacts").innerHTML = facts.map(([k, v]) => "<div><span>" + k + "</span><b>" + v + "</b></div>").join("");
+  if (key === mcKey) return;              // 그림은 모델이 바뀔 때만 다시 그린다
+  mcKey = key;
+  const rec = det.rec_mv || {}, A = rec[L[0]], B = rec[L[1]], all = [...(A || []), ...(B || [])];
+  const lo = all.length ? Math.min(...all) : -1, hi = all.length ? Math.max(...all) : 1;
+  if (A) wave($("mcRecA"), A, "#059669", lo, hi); else ctx($("mcRecA"));
+  if (B) wave($("mcRecB"), B, "#dc2626", lo, hi); else ctx($("mcRecB"));
+  const ms = det.mean_spec || {}, SA = ms[L[0]], SB = ms[L[1]];
+  if (SA && SB) {
+    const v = []; [SA, SB].forEach(z => { for (let f = 1; f < z.length; f++) for (const x of z[f]) v.push(x); });
+    v.sort((a, b) => a - b);
+    const l2 = v[Math.floor(v.length * .05)], h2 = v[Math.floor(v.length * .995)];
+    heat($("mcSpecA"), SA, l2, h2); heat($("mcSpecB"), SB, l2, h2);
+  } else { ctx($("mcSpecA")); ctx($("mcSpecB")); }
 }
 
 /* ── 그리기 ── */
@@ -2261,7 +2229,7 @@ function render(d) {
   const sel = d.models.find(m => m.id === d.selected);
   $("selName").textContent = sel ? (sel.name || sel.school) : "없음";
   $("instName").textContent = sel ? "· " + instOf(sel.school).name : "";
-  play(d, sel); pipe(d, sel); look(d, sel);
+  play(d, sel); pipe(d, sel);
   const v = $("verdict");
   v.textContent = d.pred ? d.pred.label : sel ? "판정 중" : "모델을 고르세요";
   v.className = "verdict-huge-display" + (d.pred ? (d.pred.label === d.labels[0] ? " is-normal" : " is-stim") : "");

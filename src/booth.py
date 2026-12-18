@@ -310,6 +310,14 @@ class Booth:
                 for li, label in enumerate(LABELS):
                     for _, x in self._windows(segs[label]):
                         X.append(x); y.append(li)
+                # 화면 '선택한 모델' 칸의 그림: 기록한 8초 원신호(25 Hz 평균, 자기 중앙값을 뺀 mV)
+                rec_mv = {}
+                for label in LABELS:
+                    v = self._slice(segs[label]["start"], segs[label]["end"])
+                    if v is not None:
+                        blk = max(1, int(self.fs / 25))
+                        v = v[:len(v) // blk * blk].reshape(-1, blk).mean(axis=1)
+                        rec_mv[label] = np.round((v - np.median(v)) * 1000.0, 3).tolist()
             if len(set(y)) < 2:
                 raise RuntimeError("기록에서 창을 만들지 못했습니다")
             X, y = np.asarray(X), np.asarray(y)
@@ -321,6 +329,7 @@ class Booth:
                     "cv_acc": acc, "rate": money_rate(acc),
                     "n_windows": {LABELS[li]: int(np.sum(y == li)) for li in range(len(LABELS))},
                     # 화면의 '이렇게 배웠어요' 그림: 라벨마다 학습 창 스펙트로그램의 평균(dB)
+                    "rec_mv": rec_mv,
                     "mean_spec": {LABELS[li]: np.round(X[y == li].mean(axis=0).reshape(self._shape), 1).tolist()
                                   for li in range(len(LABELS)) if np.any(y == li)},
                     "rec_sec": REC_SEC, "window_sec": WIN_SEC,
@@ -366,7 +375,7 @@ class Booth:
             now = time.time()
             models = []
             for b in self.models.values():
-                m = {k: v for k, v in b["meta"].items() if k != "mean_spec"}     # 그림은 선택 모델만 따로 보낸다
+                m = {k: v for k, v in b["meta"].items() if k not in ("mean_spec", "rec_mv")}   # 그림은 선택 모델만 따로 보낸다
                 m["rate"] = money_rate(m.get("cv_acc", m.get("balanced", 0.5)))   # 11-12 전 모델은 앞·뒤 절반 평가값
                 m["money"] = int(m["rate"] * max(0.0, now - m["created"]))
                 models.append(m)
@@ -392,8 +401,7 @@ class Booth:
                         "sec": round(m / fs, 2), "view_sec": PLOT_SEC, "model_sec": WIN_SEC}
             new = next((m for m in models if m["id"] == self.new_id), None)
             sb = self.models.get(self.selected)
-            detail = {"mean_spec": sb["meta"].get("mean_spec") if sb else None,
-                      "now": np.round(self.spec, 1).tolist() if self.spec is not None else None}
+            detail = {"mean_spec": sb["meta"].get("mean_spec"), "rec_mv": sb["meta"].get("rec_mv")} if sb else None
             return {"ok": True, "phase": self.phase, "school": self.school, "recording": rec, "error": self.error,
                     "new_model": new,
                     "models": models, "schools": schools, "selected": self.selected, "pred": self.pred, "labels": list(LABELS),
