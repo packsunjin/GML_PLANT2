@@ -1452,6 +1452,23 @@ section[data-screen="done"] {
 .verdict-huge-display.hit { animation: hit .25s ease-out; }
 @keyframes hit { from { transform: scale(1.15); } to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .note-fly, .verdict-huge-display.hit { animation: none; opacity: 0; } }
+/* 처리 과정 띠 */
+.kiosk-container { grid-template-rows: 112px minmax(0, 1fr); row-gap: 20px; }
+.pipe { grid-column: 1 / -1; display: flex; align-items: stretch; gap: 0; padding: 12px 14px; border-radius: 20px;
+  background: linear-gradient(100deg, #052e1c, #065f46 60%, #047857); color: #ecfdf5; box-shadow: 0 14px 32px rgba(6, 78, 59, .3); }
+.stage { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); }
+.stage-mini { flex: 1.25; }
+.st-k { font-size: 14px; font-weight: 800; color: #a7f3d0; white-space: nowrap; }
+.st-k b { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 6px; border-radius: 50%; background: #34d399; color: #052e1c; font-size: 12px; }
+.st-v { font-size: 26px; font-weight: 900; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st-s { font-size: 13px; color: #a7f3d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pipeSpec { width: 54px; height: 64px; border-radius: 6px; border: 2px solid rgba(255,255,255,.5); image-rendering: auto; flex: none; }
+.flow { flex: none; width: 34px; position: relative; align-self: center; height: 8px; }
+.flow i { position: absolute; top: 0; left: 0; width: 8px; height: 8px; border-radius: 50%; background: #6ee7b7; animation: flow 1.2s linear infinite; }
+.flow i:nth-child(2) { animation-delay: .4s; } .flow i:nth-child(3) { animation-delay: .8s; }
+@keyframes flow { from { transform: translateX(0); opacity: 0; } 30% { opacity: 1; } to { transform: translateX(26px); opacity: 0; } }
+.stage.live { box-shadow: 0 0 0 2px #fbbf24 inset; }
+@media (prefers-reduced-motion: reduce) { .flow i { animation: none; opacity: 1; } }
 </style>
 </head>
 <body data-active="idle">
@@ -1509,6 +1526,19 @@ section[data-screen="done"] {
 <!-- 2. 메인 -->
 <section data-screen="main">
   <div class="kiosk-container">
+    <div class="pipe">
+      <div class="stage"><div><div class="st-k"><b>1</b>줄기 전극</div><div class="st-v" id="pv1">-</div><div class="st-s" id="pv1s">은선 2가닥 · 흙 기준</div></div></div>
+      <div class="flow"><i></i><i></i><i></i></div>
+      <div class="stage"><div><div class="st-k"><b>2</b>ADC 변환</div><div class="st-v" id="pv2">-</div><div class="st-s" id="pv2s">ADS1115 16비트</div></div></div>
+      <div class="flow"><i></i><i></i><i></i></div>
+      <div class="stage"><div><div class="st-k"><b>3</b>2초 창 자르기</div><div class="st-v" id="pv3">-</div><div class="st-s" id="pv3s">기준선 빼기</div></div></div>
+      <div class="flow"><i></i><i></i><i></i></div>
+      <div class="stage stage-mini"><canvas id="pipeSpec" width="62" height="65"></canvas><div><div class="st-k"><b>4</b>스펙트로그램</div><div class="st-v" id="pv4">-</div><div class="st-s" id="pv4s">256표본 창 · 0–62.5 Hz</div></div></div>
+      <div class="flow"><i></i><i></i><i></i></div>
+      <div class="stage"><div><div class="st-k"><b>5</b>SVM 분류</div><div class="st-v" id="pv5">-</div><div class="st-s" id="pv5s"></div></div></div>
+      <div class="flow"><i></i><i></i><i></i></div>
+      <div class="stage"><div><div class="st-k"><b>6</b>판정</div><div class="st-v" id="pv6">-</div><div class="st-s" id="pv6s"></div></div></div>
+    </div>
     <div class="kiosk-col-left">
       <div class="panel-box graph-panel">
         <div class="panel-head">
@@ -2093,6 +2123,42 @@ function play(d, sel) {
 function fanfare(school) { const inst = instOf(school); [0, 4, 7, 12].forEach((s, i) => tone(inst, s, i * 0.12, 0.2)); }
 $("btnSound").onclick = () => { unlock(); soundOn = !soundOn; $("btnSound").classList.toggle("off", !soundOn); $("btnSound").textContent = soundOn ? "소리 켬" : "소리 끔"; };
 
+/* ── 처리 과정 띠: 서버가 준 값만 쓴다 ── */
+const fmt = n => n.toLocaleString("ko-KR");
+function drawMini(c, d) {
+  if (!d.spec) return;
+  const z = d.spec.db, nf = z.length, nt = z[0].length, k0 = Math.max(0, nt - Math.round(nt * d.spec.model_sec / d.spec.sec)), w = nt - k0, all = [];
+  for (let f = 1; f < nf; f++) for (let t = k0; t < nt; t++) all.push(z[f][t]);
+  all.sort((a, b) => a - b);
+  const lo = all[Math.floor(all.length * 0.05)] || 0, hi = all[Math.floor(all.length * 0.995)] || 1;
+  const off = document.createElement("canvas"); off.width = w; off.height = nf;
+  const og = off.getContext("2d"), img = og.createImageData(w, nf);
+  for (let f = 0; f < nf; f++) for (let t = 0; t < w; t++) {
+    const u = Math.max(0, Math.min(1, (z[f][k0 + t] - lo) / (hi - lo || 1))), q = Math.round(u * 255) * 3, o = ((nf - 1 - f) * w + t) * 4;
+    img.data[o] = LUT[q]; img.data[o + 1] = LUT[q + 1]; img.data[o + 2] = LUT[q + 2]; img.data[o + 3] = 255;
+  }
+  og.putImageData(img, 0, 0);
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, c.width, c.height);
+}
+function pipe(d, sel) {
+  const sig = d.signal_mv, fs = d.fs || 0;
+  $("pv1").textContent = sig && sig.length ? sig[sig.length - 1].toFixed(2) + " mV" : "-";
+  $("pv2").textContent = fs ? fmt(Math.round(fs)) + " 표본/초" : "-";
+  $("pv2s").textContent = "ADS1115 16비트 · 누적 " + fmt(d.samples || 0);
+  $("pv3").textContent = fs ? d.window_sec + "초 = " + fmt(Math.round(fs * d.window_sec)) + "표본" : "-";
+  const sh = d.spec_shape;
+  $("pv4").textContent = sh ? sh[0] + "×" + sh[1] + " = " + fmt(sh[0] * sh[1]) + "칸" : "-";
+  drawMini($("pipeSpec"), d);
+  if (sel) {
+    const nw = sel.n_windows || {};
+    $("pv5").textContent = sel.name || sel.school;
+    $("pv5s").textContent = "학습 창 " + d.labels.map(l => l + " " + (nw[l] || 0)).join(" · ");
+  } else { $("pv5").textContent = "모델 없음"; $("pv5s").textContent = "모델을 고르세요"; }
+  $("pv6").textContent = d.pred ? d.pred.label + " " + Math.round(100 * d.pred.proba) + "%" : "-";
+  $("pv6s").textContent = d.pred ? fmt(d.pred.n) + "번째 · 계산 " + d.pred.ms + " ms" : "0.5초마다";
+  document.querySelectorAll(".stage").forEach(s => s.classList.toggle("live", !!(d.pred && d.pred.label === d.labels[1])));
+}
+
 /* ── 그리기 ── */
 const won = n => n.toLocaleString("ko-KR") + "원";
 function render(d) {
@@ -2132,7 +2198,7 @@ function render(d) {
   const sel = d.models.find(m => m.id === d.selected);
   $("selName").textContent = sel ? (sel.name || sel.school) : "없음";
   $("instName").textContent = sel ? "· " + instOf(sel.school).name : "";
-  play(d, sel);
+  play(d, sel); pipe(d, sel);
   const v = $("verdict");
   v.textContent = d.pred ? d.pred.label : sel ? "판정 중" : "모델을 고르세요";
   v.className = "verdict-huge-display" + (d.pred ? (d.pred.label === d.labels[0] ? " is-normal" : " is-stim") : "");

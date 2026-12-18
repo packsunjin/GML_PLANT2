@@ -172,6 +172,7 @@ class Booth:
             threading.Thread(target=self._train, daemon=True).start()
 
     def _predict(self):
+        t0 = time.perf_counter()
         s, f = self._spec_at(self.count)
         if s is None:
             return
@@ -184,7 +185,8 @@ class Booth:
         p = m.predict_proba(s.reshape(1, -1))[0]
         k = int(np.argmax(p))
         self._pred_n = getattr(self, "_pred_n", 0) + 1          # 화면이 새 판정마다 음을 한 번 낸다(식물 악기)
-        self.pred = {"n": self._pred_n, "label": LABELS[int(m.classes_[k])], "proba": round(float(p[k]), 3),
+        self.pred = {"n": self._pred_n, "ms": round((time.perf_counter() - t0) * 1000, 1),
+                     "label": LABELS[int(m.classes_[k])], "proba": round(float(p[k]), 3),
                      "probs": {LABELS[int(c)]: round(float(q), 3) for c, q in zip(m.classes_, p)}}
 
     # ── 화면이 부르는 동작 ─────────────────────────────────────────
@@ -377,7 +379,8 @@ class Booth:
                     "new_model": new,
                     "models": models, "schools": schools, "selected": self.selected, "pred": self.pred, "labels": list(LABELS),
                     "signal_mv": np.round(sig, 3).tolist(), "signal_hz": round(fs / blk, 3), "plot_sec": PLOT_SEC,
-                    "spec": spec, "rec_sec": REC_SEC, "window_sec": WIN_SEC}
+                    "spec": spec, "rec_sec": REC_SEC, "window_sec": WIN_SEC,
+                    "fs": fs, "samples": self.count, "spec_shape": list(self._shape) if self._shape else None}
 
 
 class FarmPump:
