@@ -351,6 +351,17 @@ class Booth:
                 m["rate"] = money_rate(m.get("cv_acc", m.get("balanced", 0.5)))   # 11-12 전 모델은 앞·뒤 절반 평가값
                 m["money"] = int(m["rate"] * max(0.0, now - m["created"]))
                 models.append(m)
+            # 같은 학교가 여러 번 만들면 만든 순서로 "학교 #n"(12-18 사용자 지시), 학교 순위는 학교별 번 돈 합
+            byschool = {}
+            for m in sorted(models, key=lambda m: m["created"]):
+                byschool.setdefault(m["school"], []).append(m)
+            schools = []
+            for s, ms in byschool.items():
+                for k, m in enumerate(ms, 1):
+                    m["name"] = s if len(ms) == 1 else f"{s} #{k}"
+                schools.append({"school": s, "count": len(ms), "money": sum(m["money"] for m in ms),
+                                "rate": round(sum(m["rate"] for m in ms), 2)})
+            schools.sort(key=lambda s: (-s["money"], -s["count"]))
             models.sort(key=lambda m: (-m["money"], -m["created"]))
             # 화면용: 최근 PLOT_SEC 초를 모델과 같은 STFT(창 SPEC_NPERSEG 표본)로. 오른쪽 끝 WIN_SEC 초가 모델이 보는 구간이다.
             spec = None
@@ -360,10 +371,10 @@ class Booth:
                 db, f = spectrogram(x, x, fs, hop=SPEC_VIEW_HOP)
                 spec = {"db": np.round(db, 1).tolist(), "fmax": SPEC_FMAX, "df": round(float(f[1] - f[0]), 4),
                         "sec": round(m / fs, 2), "view_sec": PLOT_SEC, "model_sec": WIN_SEC}
-            new = self.models[self.new_id]["meta"] if self.new_id in self.models else None
+            new = next((m for m in models if m["id"] == self.new_id), None)
             return {"ok": True, "phase": self.phase, "school": self.school, "recording": rec, "error": self.error,
                     "new_model": new,
-                    "models": models, "selected": self.selected, "pred": self.pred, "labels": list(LABELS),
+                    "models": models, "schools": schools, "selected": self.selected, "pred": self.pred, "labels": list(LABELS),
                     "signal_mv": np.round(sig, 3).tolist(), "signal_hz": round(fs / blk, 3), "plot_sec": PLOT_SEC,
                     "spec": spec, "rec_sec": REC_SEC, "window_sec": WIN_SEC}
 
