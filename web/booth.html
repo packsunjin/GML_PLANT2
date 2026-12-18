@@ -715,7 +715,7 @@ body[data-active="done"] section[data-screen="done"] {
 
 .models-header-row {
   display: grid;
-  grid-template-columns: 2.2fr 1.4fr 1.2fr 1fr;
+  grid-template-columns: 0.7fr 2.2fr 1.4fr 1.2fr 1fr;
   padding: 10px 16px;
   background: #f8fafc;
   font-size: 14px;
@@ -732,7 +732,7 @@ body[data-active="done"] section[data-screen="done"] {
 
 .model-row-item {
   display: grid;
-  grid-template-columns: 2.2fr 1.4fr 1.2fr 1fr;
+  grid-template-columns: 0.7fr 2.2fr 1.4fr 1.2fr 1fr;
   padding: 12px 16px;
   align-items: center;
   font-size: 15px;
@@ -904,8 +904,9 @@ section[data-screen="stim_ready"] {
 }
 
 .guide-svg {
-  width: 480px;
-  height: 180px;
+  display: block;
+  width: 640px;
+  height: 320px;
   margin: 0 auto;
 }
 
@@ -1195,9 +1196,9 @@ section[data-screen="done"] {
 }
 
 .cert-algo-name {
-  font-size: 22px;
-  font-weight: 700;
-  color: #64748b;
+  font-size: 34px;
+  font-weight: 900;
+  color: var(--bio-green-deep);
   margin-bottom: 36px;
 }
 
@@ -1423,6 +1424,8 @@ section[data-screen="done"] {
 .status-indicator-dot.off { background: #dc2626; }
 .k-key.on { background: var(--bio-green); color: #ffffff; }
 .btn-select-model:disabled { background: #cbd5e1; color: #475569; cursor: default; }
+.rank { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #e2e8f0; font-weight: 900; }
+.rank.r1 { background: #facc15; } .rank.r2 { background: #cbd5e1; } .rank.r3 { background: #d97706; color: #fff; }
 .model-row-item .money { font-weight: 900; color: var(--bio-green-deep); font-variant-numeric: tabular-nums; }
 .cert-rate { font-size: 28px; font-weight: 900; color: var(--bio-green-deep); }
 .input-touch { flex: 1; height: 84px; font-size: 28px; padding: 0 20px; border: 3px solid #cbd5e1; border-radius: 22px; }
@@ -1462,7 +1465,6 @@ section[data-screen="done"] {
     <div class="attract-header">
       <div class="attract-pill">식물 줄기 생체전위 × 실시간 머신러닝</div>
       <h1 class="attract-main-title">방울토마토 줄기 신호로<br><span class="highlight-green">16초 만에 우리 학교 AI 모델 만들기</span></h1>
-      <p class="attract-sub-desc">은선 전극을 꽂은 줄기의 미세 전압 파형으로 손 접촉 여부를 실시간 판정합니다</p>
     </div>
     <div class="attract-graph-wrap">
       <div class="attract-graph-head">
@@ -1486,7 +1488,6 @@ section[data-screen="done"] {
       </div>
       <div class="cta-text-group">
         <span class="cta-title">화면을 눌러 시작</span>
-        <span class="cta-sub">1분 안에 누구나 직접 AI 분류 모델을 학습하고 결과를 확인합니다</span>
       </div>
     </div>
   </div>
@@ -1528,7 +1529,6 @@ section[data-screen="done"] {
 
     <div class="kiosk-col-right">
       <button type="button" class="btn-hero-sparkle" id="btnGoSchool">
-        <div class="btn-hero-glow"></div>
         <div class="btn-hero-content">
           <div class="hero-icon-bubble">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>
@@ -1573,6 +1573,7 @@ section[data-screen="done"] {
         </div>
         <div class="models-table-wrap">
           <div class="models-header-row">
+            <span>순위</span>
             <span>학교 이름</span>
             <span>번 돈</span>
             <span>1초에</span>
@@ -1618,18 +1619,19 @@ section[data-screen="done"] {
     <div class="step-badge">2단계 / 3단계</div>
     <div class="school school-target-label"></div>
     <h2 class="step-main-title">식물을 건드리지 않은 상태로 <span class="recSec">8</span>초 기록합니다</h2>
-    <p class="step-sub-desc">배경 미세전위 상태를 학습하여 '정상' 기준점을 잡습니다</p>
     <div class="diagram-visual-box">
       <svg viewBox="0 0 360 180" class="guide-svg">
-        <rect x="30" y="20" width="300" height="140" rx="16" fill="#f0fdf4" stroke="#86efac" stroke-width="2" stroke-dasharray="6 4"></rect>
-        <rect x="150" y="100" width="60" height="40" rx="6" fill="#ca8a04"></rect>
-        <path d="M180 100 Q180 50 200 40" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"></path>
-        <circle cx="205" cy="40" r="10" fill="#dc2626"></circle>
-        <line x1="170" y1="70" x2="180" y2="72" stroke="#94a3b8" stroke-width="4"></line>
-        <line x1="170" y1="82" x2="180" y2="84" stroke="#94a3b8" stroke-width="4"></line>
-        <circle cx="260" cy="70" r="28" fill="#fee2e2" stroke="#ef4444" stroke-width="3"></circle>
-        <line x1="242" y1="52" x2="278" y2="88" stroke="#ef4444" stroke-width="4"></line>
-        <text x="260" y="116" font-size="14" font-weight="800" text-anchor="middle" fill="#dc2626">손대지 마세요</text>
+        <rect x="20" y="10" width="320" height="160" rx="18" fill="#f0fdf4"></rect>
+        <path d="M140 128 h80 l-8 36 h-64 z" fill="#b45309"></path><rect x="134" y="120" width="92" height="12" rx="4" fill="#92400e"></rect>
+        <path d="M180 120 C180 90 176 70 182 36" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"></path>
+        <path d="M181 80 C160 74 148 62 146 50 C162 52 176 62 181 80z" fill="#22c55e"></path>
+        <path d="M182 60 C200 52 214 40 218 28 C202 30 188 42 182 60z" fill="#22c55e"></path>
+        <circle cx="168" cy="96" r="7" fill="#ef4444"></circle><circle cx="194" cy="104" r="6" fill="#ef4444"></circle>
+        <path d="M178 108 h-30 M178 116 h-30" stroke="#94a3b8" stroke-width="3"></path>
+        <circle cx="270" cy="66" r="30" fill="#fff" stroke="#ef4444" stroke-width="5"></circle>
+        <path d="M249 45 L291 87" stroke="#ef4444" stroke-width="5"></path>
+        <text x="270" y="72" font-size="22" text-anchor="middle">✋</text>
+        <text x="270" y="124" font-size="16" font-weight="800" text-anchor="middle" fill="#dc2626">손 떼기</text>
       </svg>
     </div>
     <div class="touch-btn-pair">
@@ -1685,16 +1687,18 @@ section[data-screen="done"] {
     <div class="step-badge">3단계 / 3단계</div>
     <div class="school school-target-label"></div>
     <h2 class="step-main-title">잎에 손을 올린 상태로 <span class="recSec">8</span>초 기록합니다</h2>
-    <p class="step-sub-desc">손이 잎에 닿았을 때의 주파수 및 전위 변화를 학습합니다</p>
     <div class="diagram-visual-box">
       <svg viewBox="0 0 360 180" class="guide-svg">
-        <rect x="30" y="20" width="300" height="140" rx="16" fill="#fff1f2" stroke="#fecdd3" stroke-width="2" stroke-dasharray="6 4"></rect>
-        <rect x="150" y="100" width="60" height="40" rx="6" fill="#ca8a04"></rect>
-        <path d="M180 100 Q180 50 200 40" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round"></path>
-        <ellipse cx="220" cy="50" rx="24" ry="14" fill="#22c55e"></ellipse>
-        <path d="M220 20 Q230 45 220 50" stroke="#e11d48" stroke-width="4" stroke-dasharray="4 2"></path>
-        <circle cx="220" cy="48" r="10" fill="#f43f5e" opacity="0.6"></circle>
-        <text x="220" y="90" font-size="14" font-weight="900" text-anchor="middle" fill="#be123c">손가락으로 잎을 가볍게 잡으세요</text>
+        <rect x="20" y="10" width="320" height="160" rx="18" fill="#fff1f2"></rect>
+        <path d="M140 128 h80 l-8 36 h-64 z" fill="#b45309"></path><rect x="134" y="120" width="92" height="12" rx="4" fill="#92400e"></rect>
+        <path d="M180 120 C180 90 176 70 182 36" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"></path>
+        <path d="M181 80 C160 74 148 62 146 50 C162 52 176 62 181 80z" fill="#22c55e"></path>
+        <path d="M182 60 C200 52 214 40 218 28 C202 30 188 42 182 60z" fill="#22c55e"></path>
+        <circle cx="168" cy="96" r="7" fill="#ef4444"></circle><circle cx="194" cy="104" r="6" fill="#ef4444"></circle>
+        <path d="M178 108 h-30 M178 116 h-30" stroke="#94a3b8" stroke-width="3"></path>
+        <text x="232" y="44" font-size="40" text-anchor="middle">👆</text>
+        <circle cx="216" cy="32" r="14" fill="none" stroke="#e11d48" stroke-width="3" stroke-dasharray="4 3"></circle>
+        <text x="282" y="110" font-size="16" font-weight="800" text-anchor="middle" fill="#be123c">잎 잡기</text>
       </svg>
     </div>
     <div class="touch-btn-pair">
@@ -1749,7 +1753,6 @@ section[data-screen="done"] {
   <div class="training-card-box">
     <div class="spinner-botanical"></div>
     <h2 class="training-title">모델 학습 중입니다</h2>
-    <p class="training-desc">정상 8초와 자극 8초 스펙트로그램을 전부 써서 학습합니다</p>
   </div>
 </section>
 
@@ -1757,11 +1760,10 @@ section[data-screen="done"] {
 <section data-screen="done">
   <div class="result-photo-container">
     <div class="result-cert-card">
-      <div class="cert-watermark">AI CHALLENGE</div>
       <div class="cert-header">
         <span class="cert-badge">2026 창의융합 페스티벌 참여 인증</span>
         <h2 class="cert-school-name" id="resSchool"></h2>
-        <p class="cert-algo-name">SVM · 정상 8초 + 자극 8초 전부로 학습</p>
+        <p class="cert-algo-name" id="resRank"></p>
       </div>
       <div class="cert-done-title">모델이 생성되었습니다</div>
       <div class="cert-footer-row">
@@ -2054,6 +2056,8 @@ function render(d) {
     $("resSchool").textContent = d.new_model.school;
     const m = d.models.find(x => x.id === d.new_model.id);
     $("resRate").textContent = m ? "1초에 " + won(m.rate) + "씩 법니다" : "";
+    const rk = d.models.findIndex(x => x.id === d.new_model.id);
+    $("resRank").textContent = rk >= 0 ? "지금 " + (rk + 1) + "위 / " + d.models.length + "개" : "";
   }
   if (scr !== "main") return;
 
@@ -2073,8 +2077,9 @@ function render(d) {
   if (box.dataset.key !== key) {
     box.dataset.key = key; box.innerHTML = "";
     if (!d.models.length) box.innerHTML = '<div class="empty-msg">아직 만든 학교 모델이 없습니다.<br>첫 번째 모델을 만들어 보세요!</div>';
-    d.models.forEach(m => {
+    d.models.forEach((m, i) => {
       const row = document.createElement("div");
+      const rk = document.createElement("span"); rk.className = "rank r" + (i + 1); rk.textContent = i + 1;
       row.className = "model-row-item" + (m.id === d.selected ? " is-selected" : "");
       row.dataset.id = m.id;
       const name = document.createElement("span"); name.textContent = m.school;
@@ -2085,7 +2090,7 @@ function render(d) {
       b.textContent = m.id === d.selected ? "선택됨" : "선택"; b.disabled = m.id === d.selected;
       b.onclick = () => act("select", {id: m.id});
       const cell = document.createElement("span"); cell.append(b);
-      row.append(name, money, rate, cell);
+      row.append(rk, name, money, rate, cell);
       box.append(row);
     });
   }
