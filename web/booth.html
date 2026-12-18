@@ -1442,6 +1442,16 @@ section[data-screen="done"] {
 .canvas-frame { padding: 0; background: #ffffff; border: none; border-radius: 0; }
 .spec-gradient-bar { background: linear-gradient(90deg, #00007f, #0000ff, #007fff, #00ffff, #7fff7f, #ffff00, #ff7f00, #ff0000, #7f0000); border-radius: 2px; }
 .admin-msg { min-height: 32px; margin: 16px 0; font-size: 20px; font-weight: 800; color: #b91c1c; }
+/* 식물 악기 */
+.verdict-panel { position: relative; overflow: hidden; }
+.inst-tag { font-size: 14px; font-weight: 800; color: var(--bio-green-deep); }
+.btn-sound { margin-left: 8px; padding: 6px 12px; font-size: 14px; font-weight: 800; border: 2px solid #cbd5e1; background: #fff; border-radius: 999px; cursor: pointer; }
+.btn-sound.off { color: #94a3b8; text-decoration: line-through; }
+.note-fly { position: absolute; bottom: 20px; font-size: 40px; font-weight: 900; pointer-events: none; animation: noteUp 1.4s ease-out forwards; }
+@keyframes noteUp { from { transform: translateY(0) scale(.6); opacity: 1; } to { transform: translateY(-170px) scale(1.3); opacity: 0; } }
+.verdict-huge-display.hit { animation: hit .25s ease-out; }
+@keyframes hit { from { transform: scale(1.15); } to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .note-fly, .verdict-huge-display.hit { animation: none; opacity: 0; } }
 </style>
 </head>
 <body data-active="idle">
@@ -1547,7 +1557,7 @@ section[data-screen="done"] {
       <div class="panel-box verdict-panel">
         <div class="verdict-head">
           <span class="verdict-head-title">실시간 분류 판정</span>
-          <span class="model-badge">선택 모델: <strong id="selName">없음</strong></span>
+          <span><span class="model-badge">선택 모델: <strong id="selName">없음</strong> <span class="inst-tag" id="instName"></span></span><button type="button" class="btn-sound" id="btnSound">소리 켬</button></span>
         </div>
         <div class="verdict-body">
           <div id="verdict" class="verdict-huge-display">모델을 고르세요</div>
@@ -1815,6 +1825,7 @@ section[data-screen="done"] {
 const $ = id => document.getElementById(id);
 const all = (sel, fn) => document.querySelectorAll(sel).forEach(fn);
 const IDLE_SEC = 90;                      // 메인에서 이만큼 아무도 안 만지면 대기 화면으로
+let fanfareFor = null;
 let last = null, busy = false, entering = false, idle = true, lastTouch = Date.now();
 
 function fit() { document.documentElement.style.zoom = Math.min(innerWidth / 1920, innerHeight / 1080); }
@@ -2031,6 +2042,57 @@ function drawSpec(c, d) {
   frame(g, A);
 }
 
+/* ── 식물 악기: 선택한 모델이 '자극'이라고 판정할 때마다 음 하나. 음색·음계는 학교마다 다르다 ── */
+const INST = [
+  {name: "실로폰", wave: "sine", dec: 0.5, oct: 2, scale: [0, 2, 4, 7, 9]},
+  {name: "하프", wave: "triangle", dec: 1.2, oct: 1, scale: [0, 2, 4, 7, 9]},
+  {name: "오르간", wave: "square", dec: 0.7, oct: 0, cut: 1400, scale: [0, 3, 5, 7, 10]},
+  {name: "신스", wave: "sawtooth", dec: 0.6, oct: 1, cut: 2200, scale: [0, 2, 3, 7, 8]},
+  {name: "종", wave: "sine", dec: 2.0, oct: 2, bell: true, scale: [0, 4, 7, 11, 14]},
+  {name: "오카리나", wave: "sine", dec: 0.9, oct: 1, vib: true, scale: [0, 2, 5, 7, 9]},
+];
+const instOf = school => { let h = 0; for (const c of school || "") h = (h * 31 + c.charCodeAt(0)) >>> 0; return INST[h % INST.length]; };
+let ac = null, soundOn = true, lastN = -1, step = 0, wasStim = false;
+const unlock = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) {} };
+document.addEventListener("pointerdown", unlock);
+function tone(inst, semi, when = 0, vol = 0.25) {
+  if (!ac || !soundOn) return;
+  const t0 = ac.currentTime + when, f = 261.63 * Math.pow(2, inst.oct + semi / 12);
+  const g = ac.createGain(); g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + inst.dec);
+  let out = g;
+  if (inst.cut) { const fl = ac.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.value = inst.cut; g.connect(fl); out = fl; }
+  out.connect(ac.destination);
+  const parts = inst.bell ? [[1, 1], [2.76, 0.4], [5.4, 0.15]] : [[1, 1]];
+  parts.forEach(([r, a]) => {
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = inst.wave; o.frequency.value = f * r; og.gain.value = a;
+    if (inst.vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 5; lg.gain.value = f * 0.01; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + inst.dec); }
+    o.connect(og); og.connect(g); o.start(t0); o.stop(t0 + inst.dec + 0.05);
+  });
+}
+function flyNote(stim) {
+  const p = document.querySelector(".verdict-panel"), n = document.createElement("span");
+  n.className = "note-fly"; n.textContent = ["♪", "♫", "♩", "♬"][Math.floor(Math.random() * 4)];
+  n.style.left = (10 + Math.random() * 80) + "%"; n.style.color = stim ? "#e11d48" : "#10b981";
+  p.append(n); setTimeout(() => n.remove(), 1500);
+}
+function play(d, sel) {
+  if (!d.pred || d.pred.n === lastN) return;
+  lastN = d.pred.n;
+  const stim = d.pred.label === d.labels[1];
+  if (stim && sel) {
+    const inst = instOf(sel.school), sc = inst.scale;
+    if (!wasStim) { step = 0; tone(inst, sc[0] - 12, 0, 0.2); }      // 잡는 순간 낮은 음 하나 더
+    const i = step++ % (sc.length * 2), semi = sc[i % sc.length] + 12 * Math.floor(i / sc.length);
+    tone(inst, semi); flyNote(true);
+    const v = $("verdict"); v.classList.remove("hit"); void v.offsetWidth; v.classList.add("hit");
+  }
+  wasStim = stim;
+}
+function fanfare(school) { const inst = instOf(school); [0, 4, 7, 12].forEach((s, i) => tone(inst, s, i * 0.12, 0.2)); }
+$("btnSound").onclick = () => { unlock(); soundOn = !soundOn; $("btnSound").classList.toggle("off", !soundOn); $("btnSound").textContent = soundOn ? "소리 켬" : "소리 끔"; };
+
 /* ── 그리기 ── */
 const won = n => n.toLocaleString("ko-KR") + "원";
 function render(d) {
@@ -2056,18 +2118,21 @@ function render(d) {
     sec.querySelectorAll(".sigC").forEach(c => drawSignal(c, d));
     sec.querySelectorAll(".specC").forEach(c => drawSpec(c, d));
   }
+  if (scr === "done" && d.new_model && fanfareFor !== d.new_model.id) { fanfareFor = d.new_model.id; fanfare(d.new_model.school); }
   if (scr === "done" && d.new_model) {
     $("resSchool").textContent = d.new_model.name || d.new_model.school;
     const m = d.models.find(x => x.id === d.new_model.id);
     $("resRate").textContent = m ? "1초에 " + won(m.rate) + "씩 법니다" : "";
     const sk = (d.schools || []).findIndex(x => x.school === d.new_model.school);
-    $("resRank").textContent = sk >= 0 ? "학교 순위 " + (sk + 1) + "위 / " + d.schools.length + "개 학교" : "";
+    $("resRank").textContent = sk >= 0 ? "학교 순위 " + (sk + 1) + "위 / " + d.schools.length + "개 학교 · 악기 " + instOf(d.new_model.school).name : "";
   }
   if (scr !== "main") return;
 
   drawSignal($("sig"), d); drawSpec($("spec"), d);
   const sel = d.models.find(m => m.id === d.selected);
   $("selName").textContent = sel ? (sel.name || sel.school) : "없음";
+  $("instName").textContent = sel ? "· " + instOf(sel.school).name : "";
+  play(d, sel);
   const v = $("verdict");
   v.textContent = d.pred ? d.pred.label : sel ? "판정 중" : "모델을 고르세요";
   v.className = "verdict-huge-display" + (d.pred ? (d.pred.label === d.labels[0] ? " is-normal" : " is-stim") : "");
